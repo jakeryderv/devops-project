@@ -15,6 +15,8 @@ COPY app app
 COPY migrations migrations
 COPY alembic.ini .
 COPY data/seed data/seed
+# Local checkouts can have owner-only directories. Keep code root-owned and readable.
+RUN chmod -R a+rX app migrations data alembic.ini
 USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000"]

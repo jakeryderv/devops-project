@@ -39,13 +39,6 @@ jobs:
           uv run alembic upgrade head
           uv run alembic check
           uv run pytest -q --cov=app --cov-branch --cov-fail-under=90 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
-          uv run python -m app.ingestion.huggingface
-          npm install --prefix "$RUNNER_TEMP" --no-save --ignore-scripts playwright@1.66.0
-          uv run uvicorn app.main:app &
-          pid=$!
-          trap 'kill "$pid"' EXIT
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/ready
-          NODE_PATH="$RUNNER_TEMP/node_modules" node tests/browser.cjs
       - name: Build runtime
         run: docker build --provenance=false --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
       - name: Trivy vulnerability gate
@@ -57,6 +50,21 @@ jobs:
           severity: CRITICAL
           exit-code: '1'
           format: table
+      - name: Test packaged runtime and browser
+        run: |
+          npm ci --ignore-scripts
+          npm run lint
+          ./scripts/test-image.sh "$IMAGE"
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: browser-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Save verified image
         if: github.event_name == 'push'
         run: docker save "$IMAGE" | gzip > image.tar.gz

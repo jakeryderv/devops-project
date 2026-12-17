@@ -115,7 +115,7 @@ minikube delete -p "$ATLAS_PROFILE"
 
 ## Developer setup
 
-On Linux x86-64, install uv and [just](https://just.systems/) and run `just setup`. This installs the locked development environment, verifies the Gitleaks download and installs both Git hooks for this clone. Use `just` to list tasks. Run `just format` to apply safe Ruff fixes and `just check` to verify the lockfile, lint, formatting and types.
+On Linux x86-64, install Node.js with npm, uv and [just](https://just.systems/) and run `just setup`. This installs the locked development environment, verifies the Gitleaks download and installs both Git hooks for this clone. Use `just` to list tasks. Run `just format` to apply safe Ruff fixes and `just check` to verify the lockfile, lint, formatting and types.
 
 Commits scan staged changes for secrets and check conflicts, YAML, whitespace and Python. Review and stage any automatic fixes before committing again. Pushes run `just check`, including the offline unit tests. Run `just test-integration` or `just coverage` for isolated PostgreSQL tests. Each command creates and removes a temporary database container on a random loopback port. No .env file is needed for tests. The hooks need `uv` and `just` on your PATH.
 
@@ -141,12 +141,7 @@ uv run --env-file .env uvicorn app.main:app
 Use http://127.0.0.1:8000/docs for the interactive API. Keep the generated password
 for the life of the local volume. Stop PostgreSQL with `docker compose down`.
 
-To repeat the browser checks with the seeded server running, use another terminal with Chrome, Node.js and npm installed. The smoke test checks search, comparison charts and narrow screens.
-
-```bash
-npm install --prefix .local-tools/browser --no-save --ignore-scripts playwright@1.66.0
-NODE_PATH="$PWD/.local-tools/browser/node_modules" node tests/browser.cjs
-```
+Use `just test-e2e` with Chrome and Docker to build and exercise the production image against a disposable database. The test upgrades a populated schema, checks health and persistence, runs Playwright and records traces and screenshots on failure. Run `npm test` to test an existing seeded server at `BASE_URL` (default `http://127.0.0.1:8000`).
 
 ## Import model metadata
 
