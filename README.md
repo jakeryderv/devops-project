@@ -19,3 +19,14 @@ uv run --env-file .env uvicorn app.main:app
 
 Use http://127.0.0.1:8000/docs for the interactive API. Keep the generated password
 for the life of the local volume. Stop PostgreSQL with `docker compose down`.
+
+## Import model metadata
+
+After migration, run `uv run --env-file .env python -m app.ingestion.huggingface`
+to seed 35 records offline. Append one or more identifiers such as
+`openai/whisper-tiny` to refresh from the public Hugging Face Hub API.
+The seed contains selected registry fields, source revisions and retrieval dates.
+Newer snapshots replace older metadata by registry ID. Manual records with the
+same organization and name are protected by a unique constraint.
+Input and output tags describe the primary task only. Safetensors counts may
+cover just one component. Missing specifications remain unknown.

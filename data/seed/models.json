@@ -1,0 +1,665 @@
+[
+  {
+    "metadata": {
+      "id": "black-forest-labs/FLUX.1-schnell",
+      "sha": "169573f54945f633efbe126a40a5676b4228363c",
+      "pipeline_tag": "text-to-image",
+      "gated": "auto",
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": null
+      },
+      "safetensors": {
+        "total": 11891178560
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.859685+00:00"
+  },
+  {
+    "metadata": {
+      "id": "microsoft/Phi-3-mini-4k-instruct",
+      "sha": "f39ac1d28e925b323eae81227eaba4464caced4e",
+      "pipeline_tag": "text-generation",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "phi3"
+      },
+      "safetensors": {
+        "total": 3821079552
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.629699+00:00"
+  },
+  {
+    "metadata": {
+      "id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "sha": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "pipeline_tag": "text-generation",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "qwen2"
+      },
+      "safetensors": {
+        "total": 494032768
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.285882+00:00"
+  },
+  {
+    "metadata": {
+      "id": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+      "sha": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+      "pipeline_tag": "text-generation",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "qwen2"
+      },
+      "safetensors": {
+        "total": 1543714304
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.402574+00:00"
+  },
+  {
+    "metadata": {
+      "id": "HuggingFaceTB/SmolLM2-135M",
+      "sha": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "pipeline_tag": "text-generation",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "llama"
+      },
+      "safetensors": {
+        "total": 134515008
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.516707+00:00"
+  },
+  {
+    "metadata": {
+      "id": "sentence-transformers/all-MiniLM-L6-v2",
+      "sha": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "pipeline_tag": "sentence-similarity",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "bert"
+      },
+      "safetensors": {
+        "total": 22713728
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.847784+00:00"
+  },
+  {
+    "metadata": {
+      "id": "MIT/ast-finetuned-audioset-10-10-0.4593",
+      "sha": "f826b80d28226b62986cc218e5cec390b1096902",
+      "pipeline_tag": "audio-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:bsd-3-clause"
+      ],
+      "config": {
+        "model_type": "audio-spectrogram-transformer"
+      },
+      "safetensors": {
+        "total": 86594063
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.926353+00:00"
+  },
+  {
+    "metadata": {
+      "id": "suno/bark-small",
+      "sha": "1dbd7a128513b8ae4a4e2130fed57b7ac9da5bcd",
+      "pipeline_tag": "text-to-speech",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "bark"
+      },
+      "safetensors": {
+        "total": null
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.814482+00:00"
+  },
+  {
+    "metadata": {
+      "id": "google-bert/bert-base-uncased",
+      "sha": "86b5e0934494bd15c9632b12f734a8a67f723594",
+      "pipeline_tag": "fill-mask",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "bert"
+      },
+      "safetensors": {
+        "total": 110106428
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:56.788218+00:00"
+  },
+  {
+    "metadata": {
+      "id": "BAAI/bge-small-en-v1.5",
+      "sha": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "pipeline_tag": "feature-extraction",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "bert"
+      },
+      "safetensors": {
+        "total": 33360512
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.023480+00:00"
+  },
+  {
+    "metadata": {
+      "id": "Salesforce/blip-image-captioning-base",
+      "sha": "82a37760796d32b1411fe092ab5d4e227313294b",
+      "pipeline_tag": "image-to-text",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:bsd-3-clause"
+      ],
+      "config": {
+        "model_type": "blip"
+      },
+      "safetensors": {
+        "total": null
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.081481+00:00"
+  },
+  {
+    "metadata": {
+      "id": "amazon/chronos-bolt-tiny",
+      "sha": "b2a474ce261ca45f27a2113e01fc731cf34f9095",
+      "pipeline_tag": "time-series-forecasting",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "t5"
+      },
+      "safetensors": {
+        "total": 8652672
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.386087+00:00"
+  },
+  {
+    "metadata": {
+      "id": "amazon/chronos-t5-small",
+      "sha": "9f3b5a35068afff053d560264a07c79f8f777a53",
+      "pipeline_tag": "time-series-forecasting",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "t5"
+      },
+      "safetensors": {
+        "total": 46154240
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.281109+00:00"
+  },
+  {
+    "metadata": {
+      "id": "openai/clip-vit-base-patch32",
+      "sha": "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268",
+      "pipeline_tag": "zero-shot-image-classification",
+      "gated": false,
+      "private": false,
+      "tags": [],
+      "config": {
+        "model_type": "clip"
+      },
+      "safetensors": {
+        "total": null
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.967708+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/convnext-tiny-224",
+      "sha": "6166b7613034066690a621d8bf25ffdf181a34f0",
+      "pipeline_tag": "image-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "convnext"
+      },
+      "safetensors": {
+        "total": null
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.756524+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/detr-resnet-50",
+      "sha": "1d5f47bd3bdd2c4bbfa585418ffe6da5028b4c0b",
+      "pipeline_tag": "object-detection",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "detr"
+      },
+      "safetensors": {
+        "total": 41631008
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.610319+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/dinov2-small",
+      "sha": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+      "pipeline_tag": "image-feature-extraction",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "dinov2"
+      },
+      "safetensors": {
+        "total": 22056576
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.863648+00:00"
+  },
+  {
+    "metadata": {
+      "id": "distilbert/distilbert-base-uncased-finetuned-sst-2-english",
+      "sha": "714eb0fa89d2f80546fda750413ed43d93601a13",
+      "pipeline_tag": "text-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "distilbert"
+      },
+      "safetensors": {
+        "total": 66955010
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.256033+00:00"
+  },
+  {
+    "metadata": {
+      "id": "distilbert/distilbert-base-uncased",
+      "sha": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+      "pipeline_tag": "fill-mask",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "distilbert"
+      },
+      "safetensors": {
+        "total": 66985530
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:56.900595+00:00"
+  },
+  {
+    "metadata": {
+      "id": "google/flan-t5-small",
+      "sha": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "text2text-generation",
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "t5"
+      },
+      "safetensors": {
+        "total": 76961152
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.739058+00:00"
+  },
+  {
+    "metadata": {
+      "id": "openai-community/gpt2",
+      "sha": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+      "pipeline_tag": "text-generation",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "gpt2"
+      },
+      "safetensors": {
+        "total": 137022720
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.130195+00:00"
+  },
+  {
+    "metadata": {
+      "id": "ibm-granite/granite-timeseries-ttm-r2",
+      "sha": "d6a79570cac0f33d526601cd3a0fc7c80a8f9a2f",
+      "pipeline_tag": "time-series-forecasting",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "tinytimemixer"
+      },
+      "safetensors": {
+        "total": 805280
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.603897+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/mms-tts-eng",
+      "sha": "c71de0fe7204c83f1c10820a7d696d0b450048ba",
+      "pipeline_tag": "text-to-speech",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:cc-by-nc-4.0"
+      ],
+      "config": {
+        "model_type": "vits"
+      },
+      "safetensors": {
+        "total": 36284592
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.684696+00:00"
+  },
+  {
+    "metadata": {
+      "id": "microsoft/resnet-50",
+      "sha": "34c2154c194f829b11125337b98c8f5f9965ff19",
+      "pipeline_tag": "image-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "resnet"
+      },
+      "safetensors": {
+        "total": 25610152
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.491859+00:00"
+  },
+  {
+    "metadata": {
+      "id": "deepset/roberta-base-squad2",
+      "sha": "adc3b06f79f797d1c575d5479d6f5efe54a9e3b4",
+      "pipeline_tag": "question-answering",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:cc-by-4.0"
+      ],
+      "config": {
+        "model_type": "roberta"
+      },
+      "safetensors": {
+        "total": 124057092
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.138728+00:00"
+  },
+  {
+    "metadata": {
+      "id": "FacebookAI/roberta-base",
+      "sha": "e2da8e2f811d1448a5b465c236feacd80ffbac7b",
+      "pipeline_tag": "fill-mask",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "roberta"
+      },
+      "safetensors": {
+        "total": 124697947
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:57.018841+00:00"
+  },
+  {
+    "metadata": {
+      "id": "stabilityai/stable-diffusion-xl-base-1.0",
+      "sha": "462165984030d82259a11f4367a4eed129e94a7b",
+      "pipeline_tag": "text-to-image",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:openrail++"
+      ],
+      "config": {
+        "model_type": null
+      },
+      "safetensors": {
+        "total": 2567463684
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.746982+00:00"
+  },
+  {
+    "metadata": {
+      "id": "google/timesfm-2.0-500m-pytorch",
+      "sha": "dc2443792ce5516872b89b37cf1bc058c3bf0c10",
+      "pipeline_tag": "time-series-forecasting",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "timesfm"
+      },
+      "safetensors": {
+        "total": 498828960
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.492129+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/timesformer-base-finetuned-k400",
+      "sha": "8aaf40ea7d3d282dcb0a5dea01a198320d15d6c0",
+      "pipeline_tag": "video-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:cc-by-nc-4.0"
+      ],
+      "config": {
+        "model_type": "timesformer"
+      },
+      "safetensors": {
+        "total": null
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.166887+00:00"
+  },
+  {
+    "metadata": {
+      "id": "microsoft/trocr-base-handwritten",
+      "sha": "eaacaf452b06415df8f10bb6fad3a4c11e609406",
+      "pipeline_tag": "image-to-text",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:mit"
+      ],
+      "config": {
+        "model_type": "vision-encoder-decoder"
+      },
+      "safetensors": {
+        "total": 333331200
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.192950+00:00"
+  },
+  {
+    "metadata": {
+      "id": "MCG-NJU/videomae-base-finetuned-kinetics",
+      "sha": "488eb9a0565f257b32866000305c8178965eb9f6",
+      "pipeline_tag": "video-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:cc-by-nc-4.0"
+      ],
+      "config": {
+        "model_type": "videomae"
+      },
+      "safetensors": {
+        "total": 86534800
+      }
+    },
+    "retrieved_at": "2026-12-17T20:23:00.034223+00:00"
+  },
+  {
+    "metadata": {
+      "id": "google/vit-base-patch16-224",
+      "sha": "3f49326eb077187dfe1c2a2bb15fbd74e6ab91e3",
+      "pipeline_tag": "image-classification",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "vit"
+      },
+      "safetensors": {
+        "total": 86567656
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:58.369984+00:00"
+  },
+  {
+    "metadata": {
+      "id": "facebook/wav2vec2-base-960h",
+      "sha": "22aad52d435eb6dbaf354bdad9b0da84ce7d6156",
+      "pipeline_tag": "automatic-speech-recognition",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "wav2vec2"
+      },
+      "safetensors": {
+        "total": 94395552
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.568686+00:00"
+  },
+  {
+    "metadata": {
+      "id": "openai/whisper-base",
+      "sha": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "pipeline_tag": "automatic-speech-recognition",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "whisper"
+      },
+      "safetensors": {
+        "total": 72593920
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.451527+00:00"
+  },
+  {
+    "metadata": {
+      "id": "openai/whisper-tiny",
+      "sha": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+      "pipeline_tag": "automatic-speech-recognition",
+      "gated": false,
+      "private": false,
+      "tags": [
+        "license:apache-2.0"
+      ],
+      "config": {
+        "model_type": "whisper"
+      },
+      "safetensors": {
+        "total": 37760640
+      }
+    },
+    "retrieved_at": "2026-12-17T20:22:59.344213+00:00"
+  }
+]

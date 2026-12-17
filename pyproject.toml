@@ -5,7 +5,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi", "uvicorn", "jinja2", "python-multipart", "sqlalchemy>=2,<3", "psycopg[binary]", "alembic", "httpx"]
 
 [dependency-groups]
-dev = ["ruff", "ty", "pytest"]
+dev = [
+    "ruff",
+    "ty",
+    "pytest",
+    "httpx2>=2.18.1",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
