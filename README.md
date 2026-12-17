@@ -50,7 +50,7 @@ kubectl -n atlas get quota
 ### Deploy and verify
 
 ```bash
-image=ghcr.io/jakeryderv/model-atlas-sdi4213:24c3033342e7f8a5c8f0e0cb41cdfc2a04cba521
+image=ghcr.io/jakeryderv/model-atlas-sdi4213:b2fd1400f3d0860b4b626750c2a217d34fcd891f
 docker pull "$image"
 ./scripts/deploy.sh
 kubectl -n atlas get pods,svc,pvc
@@ -152,7 +152,7 @@ cover just one component. Missing specifications remain unknown.
 
 ### What the numbers mean
 
-The [offline seed](data/seed/) includes reported scores for 82 models and explicit training or fine-tuning data for 12. A dataset tag alone is a **Card reference**. The app never assumes it was used for training. The 2,840 evaluation entries can include multiple metrics, splits and overlapping reports. Model Atlas imports published results and does not run model inference.
+The [offline seed](data/seed/) includes reported scores for 85 models and explicit training or fine-tuning data for 15. A dataset tag alone is a **Card reference**. The app never assumes it was used for training. The 2,858 evaluation entries can include multiple metrics, splits and overlapping reports. Model Atlas imports published results and does not run model inference.
 
 The importer reads structured model card results. A separate [supplement](data/seed/supplement.json) contains sourced training details, limitations and additional measurements from evaluation files and project results tables. These additions apply only to the recorded model revision. If a live refresh changes that revision, the importer drops the old additions until the sources are reviewed again. Live counts can therefore differ from the seed.
 
@@ -160,7 +160,7 @@ The importer reads structured model card results. A separate [supplement](data/s
 
 Use `just build` for a local `model-atlas:dev` image. The runtime uses UID 10001 and bundles HTMX 2.0.8 with its license. The [workflow](.github/workflows/ci.yml) verifies Python, frontend code, migrations, deployment configuration and the production container. The required `verify` result combines the four jobs. A main-branch change to runtime inputs publishes the tested image under its full Git SHA, with build provenance and a CycloneDX software inventory. Kustomize stays pinned until a promotion PR changes the tag.
 
-The [v2.1 runtime build](https://github.com/jakeryderv/devops-project/actions/runs/50164915297) is pinned in [Kustomize](k8s/kustomization.yaml). See [release and recovery](CONTRIBUTING.md#release-and-recovery) for verification instructions.
+The [v2.2 runtime build](https://github.com/jakeryderv/devops-project/actions/runs/50168860583) is pinned in [Kustomize](k8s/kustomization.yaml). See [release and recovery](CONTRIBUTING.md#release-and-recovery) for verification instructions.
 
 ## Original coursework
 
