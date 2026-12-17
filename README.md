@@ -2,7 +2,9 @@
 
 Search and filter a catalog of 300 models across 39 primary tasks, compare specifications and reported benchmark results, or register a model. The app serves HTML and JSON from FastAPI with shared PostgreSQL storage. It hosts metadata only. No GPU, Hugging Face account or paid cloud resources are needed.
 
-[Developer guide](CONTRIBUTING.md) · [v2.0 course submission](https://github.com/jakeryderv/devops-project/tree/v2.0.0) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
+**SDI 4213 final submission** · [v2.2.0](https://github.com/jakeryderv/devops-project/tree/v2.2.0) · [Technical report](REPORT.pdf) · [17 milestone screenshots](evidence/) · [Architecture](docs/architecture.pdf)
+
+[Developer guide](CONTRIBUTING.md) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
 
 ![Model Atlas on the fresh cluster](docs/catalog.png)
 
@@ -10,16 +12,18 @@ Search and filter a catalog of 300 models across 39 primary tasks, compare speci
 
 Start with **Tasks** for a guide to each task, its inputs and outputs, and ways to evaluate it. **Datasets** distinguishes training, pretraining, fine-tuning, evaluation and general model card references. **Benchmarks** links reported results to model profiles and sources.
 
-For a comparison, search for `whisper-tiny`, select **Compare with another model**, and choose `openai / whisper-base`. Switch between the clean and other LibriSpeech test sets. Lower word error rate is better. The comparison chart only groups supported measures with matching task, dataset, reported settings, source type and units. Hardware and preprocessing can still differ. Other scores remain available on the individual profiles.
+Open **Compare → Qwen3 math reasoning** and choose **Thinking**. The AIME 2025 chart shows mean accuracy for three model sizes. Switch to **Non-thinking** to see a separate set of results. The two modes use different sampling settings. **Science** and **Instructions** open GPQA-Diamond and IFEval. All 18 scores come from tables 15–20 of the [Qwen3 technical report](https://arxiv.org/pdf/2505.09388v1#page=17).
 
-![Whisper comparison on the other test split](docs/compare.png)
+![AIME 2025 mean accuracy in Thinking mode for Qwen3-14B, 8B and 0.6B](docs/compare.png)
+
+To compare speech models, search for `whisper-tiny`, select **Compare with another model**, and choose `openai / whisper-base`. Switch between the clean and other LibriSpeech test sets. Lower word error rate is better. Charts group measures with matching task, dataset, reported settings, source type and units. Hardware and preprocessing can still differ. Other scores remain available on the individual profiles.
 
 ## Reproduce the Kubernetes deployment
 
 The tested host is Linux x86-64. Use Bash, Git, curl, OpenSSL, jq, Docker Engine 29.10.2, Minikube 1.39.0, kubectl 1.36.0 and OpenTofu 1.13.9. Allow three CPUs, 4 GiB of memory for the cluster, and internet access for image and provider downloads. Commands below use one Bash shell. Run them from a fresh clone. Choose a new profile if the name is already in use.
 
 ```bash
-git clone https://github.com/jakeryderv/devops-project.git
+git clone --branch v2.2.0 https://github.com/jakeryderv/devops-project.git
 cd devops-project
 export ATLAS_PROFILE=atlas-devops
 mkdir -p .local-tools
@@ -59,7 +63,7 @@ kubectl -n atlas logs job/catalog-init
 base="http://$(minikube -p "$ATLAS_PROFILE" ip):30080"
 echo "$base"
 curl -fsS "$base/healthz"
-curl -fsS "$base/ready"
+curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$base/ready"
 curl -fsS "$base/api/models" | jq length
 ```
 
@@ -87,7 +91,7 @@ Create a uniquely named record before deleting any pod. Use a new name on repeat
 
 ```bash
 curl -fsS "$base/api/models" -H 'Content-Type: application/json' \
-  -d '{"name":"Atlas-v2-4213","organization":"Recovery Lab","inputs":["image"],"outputs":["text"]}' | jq
+  -d '{"name":"Atlas-Final-4213","organization":"Recovery Lab","inputs":["image"],"outputs":["text"]}' | jq
 kubectl -n atlas get pvc
 ./scripts/availability.sh
 kubectl -n atlas get deployment catalog
@@ -96,8 +100,9 @@ kubectl -n atlas delete pod -l app=postgres
 kubectl -n atlas rollout status deployment/postgres --timeout=120s
 kubectl -n atlas wait --for=condition=Ready pod -l app=catalog --timeout=90s
 kubectl -n atlas get pods -l app=postgres
-curl -fsS --retry 10 --retry-all-errors "$base/api/models?q=Atlas-v2-4213" | jq
-kubectl -n atlas logs -l app=catalog --tail=30
+curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$base/api/models?q=Atlas-Final-4213" | jq
+kubectl -n atlas get events --field-selector reason=Unhealthy --sort-by=.lastTimestamp
+kubectl -n atlas logs -l app=catalog --prefix --tail=30
 kubectl -n atlas describe pod -l app=catalog
 kubectl -n atlas top pods
 ```
@@ -162,13 +167,16 @@ Use `just build` for a local `model-atlas:dev` image. The runtime uses UID 10001
 
 The [v2.2 runtime build](https://github.com/jakeryderv/devops-project/actions/runs/50168860583) is pinned in [Kustomize](k8s/kustomization.yaml). See [release and recovery](CONTRIBUTING.md#release-and-recovery) for verification instructions.
 
-## Original coursework
+## Course evidence
 
-The [v2.0.0 tag](https://github.com/jakeryderv/devops-project/tree/v2.0.0) preserves the exact course submission. The [three-page report](REPORT.pdf), [architecture diagram](docs/architecture.pdf) and [17 screenshots](evidence/) describe that release. Use its README to reproduce the evidence.
+The [three-page report](REPORT.pdf) explains the architecture, deployment choices and recovery tests. The [screenshots](evidence/) follow the course milestone numbers.
 
-- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50158917134) · [Corrected PR](https://github.com/jakeryderv/devops-project/actions/runs/50159084241) · [Course image build](https://github.com/jakeryderv/devops-project/actions/runs/50158730629)
-- Screenshots 01–04 cover local validation, 05–08 cover CI and the registry, and 09–16 cover deployment and recovery. Screenshot 17 shows a readiness failure during the PostgreSQL restart.
-- The database stores metadata only. User-submitted records are not validated against provider claims. The offline seed uses selected public fields from the [Hugging Face Hub](https://huggingface.co/models). Each imported detail page links back to its source.
+- **01–04** show local validation, the container build and the non-root process.
+- **05–08** document the [successful release](https://github.com/jakeryderv/devops-project/actions/runs/50168860583), [intentional test failure](https://github.com/jakeryderv/devops-project/actions/runs/50168176722), vulnerability scan and registry image. The [corrected run](https://github.com/jakeryderv/devops-project/actions/runs/50168573070) passed the same test.
+- **09–12** show the cluster, workloads, refresh job, configuration, probes and resource settings.
+- **13–17** follow a saved record through the web and database recovery tests, including readiness logs and resource usage. The [promotion workflow](https://github.com/jakeryderv/devops-project/actions/runs/50168917723) also exercises rollback on Kind.
+
+The offline seed uses selected public fields from the [Hugging Face Hub](https://huggingface.co/models). Each imported profile links to its source. User-submitted records are not validated against provider claims.
 
 To rebuild the report, use Graphviz, Quarto 1.10.19, XeLaTeX, Lato and Fira Mono.
 
