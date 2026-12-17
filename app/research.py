@@ -66,7 +66,11 @@ def charts(rows: list[dict]) -> list[dict]:
         for e in m.get("evaluations", []):
             ds = e["dataset"]
             for metric, value in e["scores"].items():
-                if e["origin"] == "timm results" and metric in ("Top-1 (%)", "Top-5 (%)"):
+                if (e["origin"] == "timm results" and metric in ("Top-1 (%)", "Top-5 (%)")) or (
+                    e["origin"] == "Qwen3 technical report"
+                    and e["protocol"].get("config") in {"Thinking", "Non-thinking"}
+                    and metric in {"Mean accuracy (%)", "Strict prompt accuracy (%)"}
+                ):
                     label, direction = metric, "Higher"
                 elif e["origin"] == "DETR authors" and metric == "box AP":
                     label, direction = "Box AP", "Higher"
@@ -108,7 +112,7 @@ def charts(rows: list[dict]) -> list[dict]:
                 "direction": direction,
                 "origin": origin,
                 "points": sorted(points, key=lambda p: p["value"], reverse=direction == "Higher"),
-                "peak": peak,
+                "peak": 100 if origin == "Qwen3 technical report" else peak,
             }
         )
     return matched
