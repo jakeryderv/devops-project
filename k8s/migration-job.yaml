@@ -7,6 +7,9 @@ spec:
   template:
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
       restartPolicy: Never
       containers:
         - name: migrate
@@ -19,6 +22,7 @@ spec:
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
           resources:
