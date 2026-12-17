@@ -1,0 +1,92 @@
+---
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    papersize: letter
+    geometry: margin=0.82in
+    mainfont: Lato
+    monofont: Fira Mono
+    fontsize: 11pt
+    linestretch: 1.13
+    colorlinks: true
+    include-in-header:
+      text: |
+        \usepackage{fancyhdr}
+        \usepackage{titlesec}
+        \definecolor{atlas}{HTML}{006458}
+        \definecolor{ink}{HTML}{16353B}
+        \pagestyle{fancy}
+        \fancyhf{}
+        \fancyhead[L]{\small\color{atlas}\textbf{MODEL ATLAS}}
+        \fancyhead[R]{\small SDI 4213-980   /   DevOps Final Project}
+        \fancyfoot[L]{\small\color{atlas}github.com/jakeryderv/devops-project}
+        \fancyfoot[R]{\small\thepage\ / 3}
+        \setlength{\headheight}{15pt}
+        \titleformat{\section}{\color{ink}\fontsize{24}{28}\selectfont\bfseries}{}{0pt}{}
+        \titleformat{\subsection}{\color{atlas}\large\bfseries}{}{0pt}{}
+        \titlespacing*{\section}{0pt}{0pt}{12pt}
+        \titlespacing*{\subsection}{0pt}{13pt}{4pt}
+---
+
+# Deploying a model catalog
+
+Model Atlas lets users search by task, modality, architecture, license and access, compare two models, and register a new model. The offline seed contains 35 Hugging Face records across 18 primary tasks. No model weights or API credentials are needed to reproduce the deployment.
+
+\begin{center}
+\includegraphics[width=0.83\linewidth,height=4.65in,keepaspectratio]{docs/architecture.pdf}
+\end{center}
+
+## Request and data flow
+
+A browser reaches the catalog through port 30080 on the Minikube node. Either FastAPI replica can handle a request. Both query the same PostgreSQL database through an internal Service. Both replicas use the same image and configuration. Dashed lines show how these reach the workloads.
+
+A Kubernetes Job runs Alembic migrations and loads the seed. Running it separately avoids two web processes racing to initialize the database. A live import uses the registry ID and retrieval time to update existing metadata. Replaying an older seed cannot overwrite a newer snapshot.
+
+\newpage
+
+# Engineering decisions
+
+## Build once and publish the scanned image
+
+GitHub Actions runs on pull requests and pushes to main. The verification job checks formatting, lint and types, migrates an isolated PostgreSQL database, checks for schema drift and runs seven tests. The tests cover filtering, comparison, invalid input, duplicate imports, database failures and the browser routes.
+
+The Dockerfile pins both Python 3.12 Alpine and uv by digest. A builder installs locked dependencies. The runtime copies the virtual environment, application, migrations and seed data. It excludes development tools and runs Uvicorn as UID 10001. Alpine reduced the base image's vulnerability count in this build. It also required checking that the PostgreSQL driver worked with Alpine's C library.
+
+Trivy blocks any critical finding. An early Debian build reported two. Switching bases cleared the gate. A broader scan then found a high-severity SQLite finding and lower-severity findings in the base utilities and pip. Updating the affected packages and removing pip cleared those findings. The published image had zero findings across the five reported severity categories at scan time. Future scans can change as the advisory database changes.
+
+Only the main-branch publish job has package-write access. It loads the scanned artifact, pushes a Git SHA tag to GHCR and inspects the remote manifest. Kustomize pins the tested release at `3f98d1a` using its full SHA. Subsequent documentation commits can publish new tags without changing the deployed image.
+
+## Separate compute, configuration and storage
+
+OpenTofu creates the namespace and a quota that limits requested CPU to two cores, memory to 2 GiB and storage to 3 GiB. Each web pod requests 100 millicores and 96 MiB, with limits of 500 millicores and 256 MiB. This leaves room for a temporary extra replica during updates.
+
+A ConfigMap holds the database host, port and name. The deployment script pipes a generated password directly into a Kubernetes Secret. The repository contains a placeholder template. Reusing the Secret is essential because PostgreSQL retains its original credentials on disk.
+
+One PostgreSQL writer mounts a 1 GiB claim at its data directory. The Recreate strategy avoids competing writers. The claim handles pod replacement, but it provides neither a backup nor database failover. Deleting the namespace or cluster can destroy the records.
+
+\newpage
+
+# Failure and recovery
+
+## Proving the pipeline gate
+
+The [intentional failure](https://github.com/jakeryderv/devops-project/actions/runs/50150027800) on PR 3 produced five passes and one failed assertion. The verification job exited with code 1 before the Docker build. Publication was skipped. Removing the test restored the test stage. A later [release run](https://github.com/jakeryderv/devops-project/actions/runs/50152120831) passed verification and published the SHA-tagged image. Screenshots 05 through 08 show the runs, scan and registry.
+
+## Keeping the catalog available
+
+The availability test sent 60 requests through the NodePort while deleting one of two ready catalog pods. Each request searched for Whisper models, so a successful response required database access. The Service stayed reachable while Kubernetes created a replacement. A five-second pre-stop delay allowed time for the Service to remove the terminating endpoint.
+
+**All 60 requests returned HTTP 200.** The Deployment returned to two ready replicas with a new pod name. This measures the sampled interval on one node. It does not establish availability during node failure. Screenshots 14 and 15 show the responses and reconciliation.
+
+## Checking persistence and diagnosing readiness
+
+Before deleting PostgreSQL, the application stored `Atlas-PVC-4213-B` as record 37. After the replacement pod became ready, the same query returned ID 37, the organization Recovery Lab and the original image input and text output. The volume claim stayed Bound. Screenshots 13 and 16 show the before and after states.
+
+During an earlier restart, a request reached a replica before readiness had caught up and returned HTTP 500. The application log showed a 503 on `/ready`, and the pod Events showed a failed readiness check. That response differed from the connection-refused event at startup, when the HTTP listener was still starting. The database was unavailable even though the web process was running.
+
+The application now returns a retryable 503 for database connection errors. A regression test checks that the response excludes driver details. Liveness stays independent of PostgreSQL so the cluster can restore service without restarting healthy web processes. Screenshot 17 captures the original diagnostic evidence.
+
+## Clean-clone check
+
+A fresh GitHub clone on a second Minikube profile created a separate namespace, quota, Secret and volume. Both health endpoints succeeded and the API returned all 35 seed records before any manual writes.

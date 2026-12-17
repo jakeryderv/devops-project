@@ -2,6 +2,10 @@
 
 Search and filter a catalog of 35 models across 18 primary tasks, compare specifications, or register a model. The app serves HTML and JSON from FastAPI with shared PostgreSQL storage. It hosts metadata only. No GPU, Hugging Face account or paid cloud resources are needed.
 
+[Technical report](REPORT.pdf) · [17 milestone screenshots](evidence/) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
+
+![Model Atlas on the fresh cluster](docs/catalog.png)
+
 ## Reproduce the Kubernetes deployment
 
 The tested host is Linux x86-64. Use Bash, Git, curl, OpenSSL, jq, Docker Engine 29.10.2, Minikube 1.39.0, kubectl 1.36.0 and OpenTofu 1.13.9. Allow three CPUs, 4 GiB of memory for the cluster, and internet access for image and provider downloads. Commands below use one Bash shell. Run them from a fresh clone. Choose a new profile if the name is already in use.
@@ -120,3 +124,20 @@ Newer snapshots replace older metadata by registry ID. Manual records with the
 same organization and name are protected by a unique constraint.
 Input and output tags describe the primary task only. Safetensors counts may
 cover just one component. Missing specifications remain unknown.
+
+## Build and delivery
+
+Run `docker build -t model-atlas:0.1.1 .` and `docker run --rm model-atlas:0.1.1 id` to check the local build and numeric runtime user. The browser uses a local copy of HTMX 2.0.8 with its license in `app/static/`.
+
+The [workflow](.github/workflows/ci.yml) verifies PRs and main pushes with Ruff, ty, PostgreSQL migrations, pytest and Trivy 0.77.0. A critical vulnerability fails verification. On a successful main push, a separate job publishes the scanned artifact to GHCR with its full Git SHA. The release in Kustomize stays fixed until deliberately updated.
+
+- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50150027800) and [successful release](https://github.com/jakeryderv/devops-project/actions/runs/50152120831)
+- Screenshots 01–04 cover local validation, 05–08 cover CI and the registry, and 09–16 cover deployment and recovery. Screenshot 17 shows the earlier database interruption that prompted the connection-error fix.
+- The database stores metadata only. User-submitted records are not validated against provider claims. The offline seed uses selected public fields from the [Hugging Face Hub](https://huggingface.co/models). Each imported detail page links back to its source.
+
+To rebuild the report, use Graphviz, Quarto 1.10.19, XeLaTeX, Lato and Fira Mono.
+
+```bash
+dot -Tpdf docs/architecture.dot -o docs/architecture.pdf
+quarto render REPORT.qmd --to pdf
+```
