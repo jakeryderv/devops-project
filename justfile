@@ -3,6 +3,7 @@ default:
 
 setup:
     uv sync --locked
+    npm ci --ignore-scripts
     ./scripts/tools.sh
     uv run --locked pre-commit install
 
@@ -13,6 +14,7 @@ lint:
 format:
     uv run --locked ruff check --fix .
     uv run --locked ruff format .
+    npm run format
 
 typecheck:
     uv run --locked ty check app tests migrations
@@ -36,6 +38,9 @@ dev:
     uv run --locked --env-file .env alembic upgrade head
     uv run --locked --env-file .env python -m app.ingestion.huggingface
     uv run --locked --env-file .env uvicorn app.main:app --reload
+
+test-e2e: build
+    ./scripts/test-image.sh
 
 build:
     docker build -t model-atlas:dev .
