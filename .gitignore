@@ -23,3 +23,6 @@ dist/
 .DS_Store
 .quarto/
 Dev_Ops_Final_Project_vF.pdf
+coverage.xml
+junit.xml
+.hypothesis/

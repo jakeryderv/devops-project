@@ -1,28 +1,33 @@
 import os
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from functools import cache
 
-from sqlalchemy import URL, ForeignKey, UniqueConstraint, create_engine
+from sqlalchemy import URL, Engine, ForeignKey, UniqueConstraint, create_engine
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
-engine = create_engine(
-    URL.create(
-        "postgresql+psycopg",
-        username="atlas",
-        password=os.environ["POSTGRES_PASSWORD"],
-        host=os.getenv("DB_HOST", "127.0.0.1"),
-        port=int(os.getenv("DB_PORT", "55432")),
-        database=os.getenv("DB_NAME", "atlas"),
-    ),
-    pool_pre_ping=True,
-    pool_timeout=2,
-    connect_args={"connect_timeout": 2, "options": "-c statement_timeout=5000"},
-)
+
+@cache
+def get_engine() -> Engine:
+    """Build the connection pool on first database use."""
+    return create_engine(
+        URL.create(
+            "postgresql+psycopg",
+            username="atlas",
+            password=os.environ["POSTGRES_PASSWORD"],
+            host=os.getenv("DB_HOST", "127.0.0.1"),
+            port=int(os.getenv("DB_PORT", "55432")),
+            database=os.getenv("DB_NAME", "atlas"),
+        ),
+        pool_pre_ping=True,
+        pool_timeout=2,
+        connect_args={"connect_timeout": 2, "options": "-c statement_timeout=5000"},
+    )
 
 
 def session() -> Iterator[Session]:
-    with Session(engine) as db:
+    with Session(get_engine()) as db:
         yield db
 
 

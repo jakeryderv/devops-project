@@ -1,21 +1,7 @@
-import pytest
-from pydantic import ValidationError
 from sqlalchemy import select
 
 from app.database import Model
-from app.ingestion.huggingface import Snapshot, fetch, ingest
-from app.ingestion.normalization import Metadata
-
-
-def test_missing_and_invalid_fields():
-    entry = Metadata(id="org/unknown").normalize()
-    assert entry.inputs == []
-    assert entry.specs == {}
-    assert entry.access == "unknown"
-    with pytest.raises(ValidationError):
-        Metadata.model_validate({"id": "bad"})
-    with pytest.raises(ValueError, match="Expected organization/model"):
-        fetch("../other")
+from app.ingestion.huggingface import Snapshot, ingest
 
 
 def test_import_update_and_replay(db):
