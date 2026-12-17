@@ -1,0 +1,69 @@
+*{box-sizing:border-box}
+:root{font:16px/1.5 system-ui,sans-serif;color:#172d36;background:#f6f8f8;--teal:#006458;--line:1px solid #d8e1e2}
+body{margin:0}
+main,nav,footer{width:min(1180px,92%);margin:auto}
+header{background:white;border-bottom:var(--line)}
+a{color:var(--teal);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+nav,.line,.brand,.search,.org,.tags,.pair,.banner{display:flex;align-items:center;gap:14px}
+nav{height:76px;gap:32px;font-size:.95rem}
+nav>a:not(.button){color:#445563}
+nav>a[aria-current]{box-shadow:0 3px var(--teal);padding:25px 0}
+nav .brand{font-size:1.35rem;font-weight:780;letter-spacing:-.05em;color:#102732;gap:8px;margin-right:22px}
+svg{color:var(--teal)}
+nav .button,small{margin-left:auto}
+.button,button{display:inline-block;background:var(--teal);color:white;font:inherit;font-weight:600;border:0;padding:10px 19px;border-radius:8px;cursor:pointer}
+button:hover,.button:hover{background:#004e46}
+main{margin-top:30px;min-height:70vh}
+.banner{background:#103934;color:white;position:relative;isolation:isolate;padding:30px 36px;border-radius:15px;overflow:hidden}
+.terrains{position:absolute;right:0;width:55%;mask-image:linear-gradient(to right,transparent,#000 24%);stroke:#61d5b0;stroke-width:.95;fill:none;z-index:-1}
+.overline{font:600 .75rem monospace;text-transform:uppercase;letter-spacing:.14em;color:#abeaca}
+h1,h2{letter-spacing:-.04em;line-height:1.16;overflow-wrap:anywhere}
+h1{font-size:clamp(2rem,4vw,2.75rem);margin:.4em 0}
+.banner h1{margin:6px 0}
+.banner p{margin:0;color:#d0e8e0}
+.search{margin:20px 0 30px;gap:10px}
+input,select{font:400 1rem system-ui;color:#233740;border:1px solid #c8d4d6;background:white;border-radius:8px;width:100%;min-width:0;padding:11px}
+select{font-size:.91rem;text-overflow:ellipsis}
+label{display:block;font-size:.9rem;font-weight:600}
+label input,label select{margin-top:7px}
+.layout{display:grid;grid-template-columns:216px minmax(0,1fr);gap:32px}
+.line{justify-content:space-between;min-height:28px}
+aside label{margin-top:19px}
+aside a,small,.meta a{font-size:.84rem}
+.cards,.entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+article,dl,table,.entry{background:white;padding:20px;border:var(--line);border-radius:12px}
+article{display:flex;flex-direction:column;transition:border-color .2s}
+article:hover{border-color:#639c92}
+.org{font-weight:600;font-size:.82rem;gap:8px;overflow-wrap:anywhere}
+.mark{font:bold 14px monospace;display:grid;place-items:center;flex:0 0 33px;height:33px;border-radius:9px;color:#33404c;background:#e0e5ff}
+.color1{background:#ffe2b4}.color2{background:#bdebd9}.color3{background:#f9d9dc}.color4{background:#d4ebfa}
+h2{font-size:1.24rem;margin:20px 0 0}
+h2 a{color:inherit}
+p,small{color:#566871;font-weight:400}
+article p{font-size:.94rem;margin:6px 0 18px}
+.tags{margin-top:auto;flex-wrap:wrap;gap:6px;font-size:.8rem;color:#40635d}
+.tags span{padding:3px 8px;background:#e9f4f1;border-radius:5px;overflow-wrap:anywhere}
+.meta{border-top:var(--line);margin-top:18px;padding-top:12px}
+.meta small{margin:0;overflow-wrap:anywhere}
+.entry{grid-template-columns:1fr 1fr;max-width:850px}
+.pair{align-items:end}.pair label{flex:1;min-width:0}
+table,dl{margin-top:28px;table-layout:fixed;width:100%;text-align:left;border-spacing:0;overflow-wrap:anywhere}
+th,td,dt,dd{border-bottom:var(--line);padding:12px;margin:0}
+dl{display:grid;grid-template-columns:30% 1fr}
+dt{font-weight:600}
+footer{margin:50px auto;padding:24px 0;border-top:var(--line);font-size:.9rem}
+[role=alert]{color:#9d261f}
+@media(max-width:1060px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){
+nav{gap:14px;flex-wrap:wrap;height:auto;padding:15px 0}
+nav .brand{width:100%}nav>a[aria-current]{padding:0}
+.layout,.entry{grid-template-columns:1fr}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+aside label{margin:0;min-width:0}
+aside .line{grid-column:1/-1}
+.terrains{opacity:.25;width:100%}
+.pair{display:block}.pair label{margin-bottom:12px}
+table,td,th{padding:6px;font-size:.84rem}
+}
+@media(max-width:560px){.cards{grid-template-columns:1fr}.banner{padding:20px}.button,button{padding:10px 12px}}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ model.name }}{% endblock %}
+{% block content %}
+<a href="/">← All models</a>
+<h1>{{ model.name }}</h1>
+<p>{{ model.organization }} · {{ model.access|capitalize }}</p>
+<p>{{ model.description }}</p>
+<a class="button" href="/compare?left={{model.id}}">Compare with another model</a>
+<dl>
+{% for key in ['family','architecture','license','tasks','inputs','outputs'] %}
+<dt>{{ key|capitalize }}</dt><dd>{{ (model[key]|join(', ') if key in ['tasks','inputs','outputs'] else model[key]) or 'Unknown' }}</dd>
+{% endfor %}
+{% for k,v in model.specs.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+<dt>Source</dt><dd>{% if model.source %}<a href="{{model.source.url}}">Hugging Face ↗</a> · Retrieved {{model.source.retrieved_at.date()}}{% else %}Manual entry{% endif %}</dd>
+</dl>
+{% endblock %}

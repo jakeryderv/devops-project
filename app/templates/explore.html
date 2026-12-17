@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="banner"><div><span class="overline">Model directory</span>
+<h1>Explore models</h1>
+<p>{{ total }} models across {{ options.task|length }} tasks</p></div>
+<svg class="terrains" viewBox="0 0 500 145" aria-hidden="true">
+{% for i in range(23) %}<path d="M0 {{120+i*3}} Q 90 {{170-i*4}} 180 {{99-i*3}} T 333 {{70+i*2}} Q 440 {{110-i*4}} 540 {{-30+i*6}}" />{% endfor %}
+</svg></div>
+<form action="/" hx-get="/" hx-trigger="submit, change from:select, input changed delay:300ms from:#search" hx-target="#results" hx-push-url="true" hx-sync="this:replace">
+<div class="search"><input id="search" type="search" name="q" maxlength="200" aria-label="Search" placeholder="Search the catalog" value="{{ filters.q }}"><button>Search</button></div>
+<div class="layout">
+<aside><div class="line"><strong>Filters</strong><a href="/">Reset</a></div>
+{% for field, choices in options.items() %}
+<label>{{ field|capitalize }}<select name="{{ field }}"><option value="">All</option>
+{% for value in choices %}<option {% if value==filters[field] %}selected{% endif %}>{{ value }}</option>{% endfor %}
+</select></label>{% endfor %}
+</aside>
+<section id="results" aria-live="polite">{% include "cards.html" %}</section>
+</div></form>
+{% endblock %}
