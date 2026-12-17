@@ -39,6 +39,13 @@ jobs:
           uv run alembic upgrade head
           uv run alembic check
           uv run pytest -q
+          uv run python -m app.ingestion.huggingface
+          npm install --prefix "$RUNNER_TEMP" --no-save --ignore-scripts playwright@1.66.0
+          uv run uvicorn app.main:app &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8000/ready
+          NODE_PATH="$RUNNER_TEMP/node_modules" node tests/browser.cjs
       - name: Build runtime
         run: docker build --provenance=false --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
       - name: Trivy vulnerability gate
