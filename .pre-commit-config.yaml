@@ -35,7 +35,7 @@ repos:
         entry: uv run --locked ruff format
         types: [python]
       - id: verify
-        name: Check lockfile, lint and types
+        name: Check lockfile, lint, types and offline tests
         language: system
         entry: just check
         pass_filenames: false

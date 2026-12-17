@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.catalog import save
-from app.database import Model, Source, engine
+from app.database import Model, Source, get_engine
 from app.ingestion.evidence import clean_snapshot, notes, record
 from app.ingestion.normalization import Metadata
 
@@ -88,7 +88,7 @@ def main() -> None:
             identifier = seed[(start + i) % len(seed)]["metadata"]["id"]
             try:
                 snapshot = fetch(identifier)
-                with Session(engine) as db, db.begin():
+                with Session(get_engine()) as db, db.begin():
                     ingest(db, snapshot)
             except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError) as exc:
                 print(f"{identifier}: {type(exc).__name__}")
@@ -102,7 +102,7 @@ def main() -> None:
         if args.ids
         else json.loads(Path("data/seed/models.json").read_text())
     )
-    with Session(engine) as db, db.begin():
+    with Session(get_engine()) as db, db.begin():
         for snapshot in snapshots:
             ingest(db, snapshot)
     print(f"Processed {len(snapshots)} registry records")

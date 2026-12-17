@@ -117,7 +117,7 @@ minikube delete -p "$ATLAS_PROFILE"
 
 On Linux x86-64, install uv and [just](https://just.systems/) and run `just setup`. This installs the locked development environment, verifies the Gitleaks download and installs both Git hooks for this clone. Use `just` to list tasks. Run `just format` to apply safe Ruff fixes and `just check` to verify the lockfile, lint, formatting and types.
 
-Commits scan staged changes for secrets and check conflicts, YAML, whitespace and Python. Review and stage any automatic fixes before committing again. Pushes run `just check`. The hooks need `uv` and `just` on your PATH.
+Commits scan staged changes for secrets and check conflicts, YAML, whitespace and Python. Review and stage any automatic fixes before committing again. Pushes run `just check`, including the offline unit tests. Run `just test-integration` or `just coverage` for isolated PostgreSQL tests. Each command creates and removes a temporary database container on a random loopback port. No .env file is needed for tests. The hooks need `uv` and `just` on your PATH.
 
 ## Local development and tests
 

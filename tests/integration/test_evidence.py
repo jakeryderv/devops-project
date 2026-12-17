@@ -1,25 +1,8 @@
-import json
-from pathlib import Path
-
 from sqlalchemy import select
 
 from app.database import DatasetUse, Evaluation
-from app.ingestion.evidence import SUPPLEMENT, clean_snapshot
+from app.ingestion.evidence import clean_snapshot
 from app.ingestion.huggingface import Snapshot, ingest
-from app.ingestion.normalization import Metadata
-
-
-def test_seed_has_unique_ids_and_matching_revisions():
-    rows = json.loads(Path("data/seed/models.json").read_text())
-    metadata = [Metadata.model_validate(r["metadata"]) for r in rows]
-    revisions = {m.id: m.sha for m in metadata}
-    assert len(revisions) == len(rows) == 300
-    assert all(m.normalize().inputs and m.normalize().outputs for m in metadata)
-    for name, info in SUPPLEMENT.items():
-        assert revisions[name] == info["revision"]
-        for result in info.get("results", []):
-            assert result["url"].startswith("https://")
-            assert all(type(x) in (int, float) for x in result["scores"].values())
 
 
 def test_refresh_is_atomic_and_replaces_evidence(db):

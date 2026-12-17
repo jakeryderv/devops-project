@@ -6,13 +6,13 @@ from sqlalchemy.orm import Session
 
 os.environ["DB_NAME"] = "atlas_test"
 
-from app.database import engine, session
+from app.database import get_engine, session
 from app.main import app
 
 
 @pytest.fixture
 def db():
-    with engine.connect() as connection:
+    with get_engine().connect() as connection:
         transaction = connection.begin()
         with Session(connection, join_transaction_mode="create_savepoint") as db:
             yield db
