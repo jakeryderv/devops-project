@@ -1,0 +1,18 @@
+[project]
+name = "model-atlas"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "uvicorn", "jinja2", "python-multipart", "sqlalchemy>=2,<3", "psycopg[binary]", "alembic", "httpx"]
+
+[dependency-groups]
+dev = ["ruff", "ty", "pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I"]
