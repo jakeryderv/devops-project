@@ -2,7 +2,7 @@
 
 Search and filter a catalog of 300 models across 39 primary tasks, compare specifications and reported benchmark results, or register a model. The app serves HTML and JSON from FastAPI with shared PostgreSQL storage. It hosts metadata only. No GPU, Hugging Face account or paid cloud resources are needed.
 
-[Technical report](REPORT.pdf) · [17 milestone screenshots](evidence/) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
+[Developer guide](CONTRIBUTING.md) · [v2.0 course submission](https://github.com/jakeryderv/devops-project/tree/v2.0.0) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
 
 ![Model Atlas on the fresh cluster](docs/catalog.png)
 
@@ -115,33 +115,28 @@ minikube delete -p "$ATLAS_PROFILE"
 
 ## Developer setup
 
-On Linux x86-64, install Node.js with npm, uv and [just](https://just.systems/) and run `just setup`. This installs the locked development environment, verifies the Gitleaks download and installs both Git hooks for this clone. Use `just` to list tasks. Run `just format` to apply safe Ruff fixes and `just check` to verify the lockfile, lint, formatting and types.
-
-Commits scan staged changes for secrets and check conflicts, YAML, whitespace and Python. Review and stage any automatic fixes before committing again. Pushes run `just check`, including the offline unit tests. Run `just test-integration` or `just coverage` for isolated PostgreSQL tests. Each command creates and removes a temporary database container on a random loopback port. No .env file is needed for tests. The hooks need `uv` and `just` on your PATH.
-
-## Local development and tests
-
-Use uv 0.13.6 with Python 3.12 and Docker Compose 5.8.1. The development database binds only to loopback on port 55432. Create the password once per fresh volume.
+Use Linux x86-64 with Bash, Git, curl, tar, unzip, OpenSSL, jq, Docker, Node.js 24 with npm, uv 0.13.6 and [just](https://just.systems/). The project uses Python 3.12. Install Google Chrome for browser tests and Docker Compose for local development.
 
 ```bash
-uv sync --locked
-(umask 077 && printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env)
-docker compose up -d --wait
-uv run --env-file .env alembic upgrade head
-uv run --env-file .env python -m app.ingestion.huggingface
-docker compose exec -T db createdb -U atlas atlas_test  # once per volume
-DB_NAME=atlas_test uv run --env-file .env alembic upgrade head
-uv run --env-file .env pytest -q
-uv run ruff check .
-uv run ruff format --check .
-uv run ty check app tests migrations
-uv run --env-file .env uvicorn app.main:app
+just setup
+just check
+just coverage
 ```
 
-Use http://127.0.0.1:8000/docs for the interactive API. Keep the generated password
-for the life of the local volume. Stop PostgreSQL with `docker compose down`.
+Setup installs locked dependencies, downloads checksum-verified tools under `.local-tools/quality` and installs pre-commit and pre-push hooks for this clone. The [contributor guide](CONTRIBUTING.md) covers the test commands, release checks and recovery drill.
 
-Use `just test-e2e` with Chrome and Docker to build and exercise the production image against a disposable database. The test upgrades a populated schema, checks health and persistence, runs Playwright and records traces and screenshots on failure. Run `npm test` to test an existing seeded server at `BASE_URL` (default `http://127.0.0.1:8000`).
+### Run the app locally
+
+Generate a password once for a fresh development volume. If the volume already exists, keep its original `.env`. The development database binds to loopback on port 55432.
+
+```bash
+if [ ! -e .env ]; then
+  (umask 077 && printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env)
+fi
+just dev
+```
+
+Open http://127.0.0.1:8000 or its `/docs` endpoint. Stop the web process with Ctrl+C and use `just clean` to stop Compose while keeping the volume.
 
 ## Import model metadata
 
@@ -163,11 +158,15 @@ The importer reads structured model card results. A separate [supplement](data/s
 
 ## Build and delivery
 
-Run `docker build -t model-atlas:2.0.0 .` and `docker run --rm model-atlas:2.0.0 id` to check the local build and numeric runtime user. The browser uses a local copy of HTMX 2.0.8 with its license in `app/static/`.
+Use `just build` for a local `model-atlas:dev` image. The runtime uses UID 10001 and bundles HTMX 2.0.8 with its license. The [workflow](.github/workflows/ci.yml) verifies Python, frontend code, migrations, deployment configuration and the production container. The required `verify` result combines the four jobs. A main-branch change to runtime inputs publishes the tested image under its full Git SHA, with build provenance and a CycloneDX software inventory. Kustomize stays pinned until a promotion PR changes the tag.
 
-The [workflow](.github/workflows/ci.yml) verifies PRs and main pushes with Ruff, ty, PostgreSQL migrations, pytest, Chrome and Trivy 0.77.0. A critical vulnerability fails verification. On a successful main push, a separate job publishes the scanned artifact to GHCR with its full Git SHA. The release in Kustomize stays fixed until deliberately updated.
+The [v2.1 runtime build](https://github.com/jakeryderv/devops-project/actions/runs/50164915297) is pinned in [Kustomize](k8s/kustomization.yaml). See [release and recovery](CONTRIBUTING.md#release-and-recovery) for verification instructions.
 
-- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50158917134) · [Corrected PR](https://github.com/jakeryderv/devops-project/actions/runs/50159084241) · [Deployed image build](https://github.com/jakeryderv/devops-project/actions/runs/50158730629)
+## Original coursework
+
+The [v2.0.0 tag](https://github.com/jakeryderv/devops-project/tree/v2.0.0) preserves the exact course submission. The [three-page report](REPORT.pdf), [architecture diagram](docs/architecture.pdf) and [17 screenshots](evidence/) describe that release. Use its README to reproduce the evidence.
+
+- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50158917134) · [Corrected PR](https://github.com/jakeryderv/devops-project/actions/runs/50159084241) · [Course image build](https://github.com/jakeryderv/devops-project/actions/runs/50158730629)
 - Screenshots 01–04 cover local validation, 05–08 cover CI and the registry, and 09–16 cover deployment and recovery. Screenshot 17 shows a readiness failure during the PostgreSQL restart.
 - The database stores metadata only. User-submitted records are not validated against provider claims. The offline seed uses selected public fields from the [Hugging Face Hub](https://huggingface.co/models). Each imported detail page links back to its source.
 
