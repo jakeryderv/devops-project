@@ -3,11 +3,12 @@ digraph Atlas {
   node [shape=box style="rounded,filled" color="#cbdcde" fillcolor="#eef4f4" fontname="Lato" fontsize=12 fontcolor="#13343d" margin=".16,.10"]
   edge [arrowsize=.7 color="#527480" fontname="Lato" fontsize=10 fontcolor="#254758"]
   code [label="Pull request\nor main push"]
-  checks [label="GitHub Actions\nLint + tests"]
+  checks [label="GitHub Actions\nLint + tests + Chrome"]
   build [label="Docker build\nTrivy gate"]
   registry [label="GHCR\nSHA tag" color="#006458" fillcolor="#006458" fontcolor=white]
   {rank=same;code;checks;build;registry}
-  code -> checks -> build -> registry
+  code -> checks -> build
+  build -> registry [label=" main only "]
   client [label="Browser / curl"]
   subgraph cluster_k8s {
     label="" color="#8dbcb4" fontcolor="#006458" style=rounded margin=16
@@ -15,23 +16,27 @@ digraph Atlas {
     a [label="FastAPI   01" fillcolor="#ceeee6"]
     b [label="FastAPI   02" fillcolor="#ceeee6"]
     job [label="Migration + seed\nOne-time Job"]
+    cron [label="Daily CronJob\n30 records"]
     cfg [label="ConfigMap\n+ Secret"]
     db [label="PostgreSQL Service   ·   ClusterIP   ·   5432"]
     pg [label="PostgreSQL 18\nSingle writer"]
     disk [label="1 GiB PVC\ncatalog-data" shape=cylinder fillcolor="#fff0cc"]
-    {rank=same;a;b;job}
+    {rank=same;a;b;job;cron}
     {rank=same;cfg;web}
     {rank=same;pg;disk}
     web -> {a b}
-    {a b job} -> db
+    {a b job cron} -> db
     db -> pg
     pg -> disk [label=" mount "]
-    cfg -> a [style=dashed]
+    cfg -> {a b cron} [style=dashed]
     cfg -> job [style=dashed]
     cfg -> pg [style=dashed]
   }
+  hub [label="Hugging Face Hub"]
+  hub -> cron [label=" metadata"]
+  registry -> cron [style=dashed]
   code -> client [style=invis]
   client -> web [label=" HTTP"]
   registry -> job [style=dashed label=" image "]
-  registry -> b [style=dashed]
+  registry -> {a b} [style=dashed]
 }
