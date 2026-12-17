@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: atlas
+resources:
+  - configmap.yaml
+  - pvc.yaml
+  - postgres-service.yaml
+  - postgres.yaml
+  - migration-job.yaml
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: model-atlas
+    newName: ghcr.io/jakeryderv/model-atlas-sdi4213
+    newTag: "3f98d1ac0e4eb34f07b44bc203427d9e8ba83763"

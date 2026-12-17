@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-init
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: model-atlas
+          imagePullPolicy: IfNotPresent
+          command: [sh, -ec, "alembic upgrade head && python -m app.ingestion.huggingface"]
+          envFrom:
+            - configMapRef: {name: atlas-settings}
+            - secretRef: {name: atlas-db}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
