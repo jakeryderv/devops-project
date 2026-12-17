@@ -19,8 +19,8 @@ failed=0
 for i in {1..60}; do
   status=$(curl --max-time 2 -s -o /dev/null -w '%{http_code}' "$url" || true)
   printf '%s ' "$status"
-  if [[ "$status" != 200 ]]; then ((failed+=1)); fi
-  if ((i%10 == 0)); then echo; fi
+  if [[ "$status" != 200 ]]; then ((failed += 1)); fi
+  if ((i % 10 == 0)); then echo; fi
   sleep 0.2
 done
 wait "$deletion"

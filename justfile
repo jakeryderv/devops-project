@@ -15,6 +15,8 @@ format:
     uv run --locked ruff check --fix .
     uv run --locked ruff format .
     npm run format
+    .local-tools/quality/shfmt -i 2 -w scripts/
+    .local-tools/quality/tofu -chdir=infra/opentofu fmt -recursive
 
 typecheck:
     uv run --locked ty check app tests migrations
@@ -31,7 +33,12 @@ test-integration:
 coverage:
     ./scripts/test-db.sh uv run --locked pytest -q --cov=app --cov-branch --cov-fail-under=90 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
 
+infra:
+    ./scripts/infra.sh
+
 check: lock lint typecheck test
+    npm run lint
+    ./scripts/infra.sh --offline
 
 dev:
     docker compose up -d --wait
