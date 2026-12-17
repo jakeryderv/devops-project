@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from app.catalog import Entry
+from app.schemas import Entry
 
 # A primary pipeline expresses only one supported use of the model.
 CHANNELS = {

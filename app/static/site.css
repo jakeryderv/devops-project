@@ -67,3 +67,59 @@ aside .line{grid-column:1/-1}
 table,td,th{padding:6px;font-size:.84rem}
 }
 @media(max-width:560px){.cards{grid-template-columns:1fr}.banner{padding:20px}.button,button{padding:10px 12px}}
+
+/* Linked research views */
+nav{gap:25px}
+main{overflow-wrap:anywhere}
+section,.line>*,article,aside,label{min-width:0}
+label select{max-width:100%}
+.score{font-size:.86rem;margin:-6px 0 16px}
+.jump{display:inline-block;margin:12px}
+.pager,.shortcuts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0}
+.pager{justify-content:center}
+.pager a,.shortcuts a{padding:7px 12px;border:1px solid #bed9d2;background:#edf7f4;border-radius:8px;font-size:.9rem}
+.tile,.listing section,.plot,.result{border:var(--line);background:white;border-radius:12px;padding:18px}
+.tile{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tile span{font-weight:400;font-size:.85rem;flex-shrink:0;color:#476570}
+.tile:hover,summary:hover{color:#005244;background:#eaf6f1}
+.listing section,.plot,.result{margin:14px 0}
+.listing section>p{margin:.25rem 0}
+.listing .line a:last-child{flex-shrink:0;font-size:.9rem}
+.plot{margin:26px 0;padding:24px}
+.plot label{margin:16px 0;display:block}
+.plot h2{margin:0}
+.plot small,.result small{margin-left:8px}
+.plot p,.result p{font-size:.9rem}
+.barrow{display:grid;grid-template-columns:28% 1fr 92px;gap:14px;align-items:center;margin:15px 0;font-size:.95rem}
+.barrow a:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.track,.track div{height:15px;border-radius:4px;background:#e1eeec}
+.track div{background:#008575}
+.result summary{cursor:pointer;color:var(--teal);font-weight:600}
+.result[open] summary{margin-bottom:12px}
+.result dl{margin:12px 0 0;padding:4px;grid-template-columns:52% 1fr}
+#results{scroll-margin-top:20px}
+@media(max-width:940px){
+nav{gap:14px;font-size:.86rem}
+nav .brand{margin:0}
+}
+@media(max-width:780px){
+nav{display:flex;gap:12px;justify-content:space-between}
+nav .brand{width:auto;flex:1 1 48%}
+nav .button{order:0}
+nav>a:not(.button,.brand){order:1;font-size:clamp(.72rem,3.3vw,.92rem)}
+.pair label{width:100%}
+.plot{padding:14px}
+.barrow{grid-template-columns:1fr 80px;gap:5px}
+.barrow .track{grid-row:2;grid-column:1/-1}
+aside .line{margin:0}
+.cards{grid-template-columns:minmax(0,1fr)}
+.layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:540px) and (max-width:780px){nav .brand{flex-basis:65%}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+button,.button{flex-shrink:0;white-space:nowrap}
+.guide{max-width:78ch;border-left:3px solid #42a895;padding:8px 16px;color:#27474b}
+@media(max-width:780px){
+nav{display:grid;grid-template-columns:repeat(5,auto);gap:14px 5px}
+nav .brand{grid-column:1/4}
+nav .button{grid-column:4/-1}
+}

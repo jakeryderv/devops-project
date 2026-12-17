@@ -5,13 +5,15 @@
 <title>{% block title %}Explore{% endblock %} · Model Atlas</title>
 <link rel="stylesheet" href="/static/site.css">
 <script src="/static/htmx.min.js" defer></script>
+<script src="/static/research.js" defer></script>
 </head>
 <body>
 <header><nav><a class="brand" href="/">
 <svg width="33" height="33" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 <circle cx="18" cy="18" r="15"/><ellipse cx="18" cy="18" rx="7" ry="15" transform="rotate(38 18 18)"/><ellipse cx="18" cy="18" rx="15" ry="6" transform="rotate(38 18 18)"/></svg>Model Atlas</a>
-<a href="/" {% if request.url.path=='/' %}aria-current="page"{% endif %}>Explore</a>
-<a href="/compare" {% if request.url.path=='/compare' %}aria-current="page"{% endif %}>Compare</a>
+{% for url,label in [('/','Models'),('/tasks','Tasks'),('/datasets','Datasets'),('/benchmarks','Benchmarks'),('/compare','Compare')] %}
+<a href="{{url}}" {% if request.url.path==url %}aria-current="page"{% endif %}>{{label}}</a>
+{% endfor %}
 <a class="button" href="/add">+ Add model</a></nav></header>
 <main>{% block content %}{% endblock %}</main>
 <footer>Model Atlas &nbsp; / &nbsp; <a href="/docs">API docs ↗</a></footer>

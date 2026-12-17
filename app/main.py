@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
-from app.catalog import DB, Entry, Filters, describe, lookup, pair, register, search
+from app.catalog import DB, Entry, Filters, lookup, pair, register, search
 from app.database import Model
 from app.web import router
 
@@ -36,7 +36,7 @@ def models(db: DB, filters: Annotated[Filters, Query()]):
 
 @app.post("/api/models", status_code=201)
 def create(db: DB, entry: Entry):
-    return describe(register(db, entry))
+    return lookup(db, register(db, entry).id)
 
 
 @app.get("/api/models/{model_id}")

@@ -1,12 +1,15 @@
-<div class="line"><strong>{{ rows|length }} result{{ '' if rows|length==1 else 's' }}</strong><small>Name &nbsp; A–Z ↓</small></div>
+<div class="line"><strong>{{ count }} result{{ '' if count==1 else 's' }}</strong><small>Name &nbsp; A–Z ↓</small></div>
 <div class="cards">
 {% for m in rows %}
 <article>
 <div class="org"><span class="mark color{{ (m.organization|length)%5 }}">{{ m.organization[:2]|upper }}</span>{{ m.organization }}<small>{{ m.access|capitalize }}</small></div>
 <h2><a href="/models/{{ m.id }}">{{ m.name }}</a></h2>
 <p>{{ m.tasks|join(' · ')|replace('-',' ')|capitalize or 'Task unknown' }}</p>
+{% if scores.get(m.id) %}<a class="score" href="/models/{{m.id}}#results">{{scores[m.id]}} evaluation{{"" if scores[m.id]==1 else "s"}} ↗</a>{% endif %}
 <div class="tags">{% if not m.inputs and not m.outputs %}Modalities unknown{% else %}{% for v in m.inputs %}<span>{{ v }}</span>{% endfor %} → {% for v in m.outputs %}<span>{{ v }}</span>{% endfor %}{% endif %}</div>
 <div class="line meta"><small>{{ m.license or 'License unknown' }}</small><a href="/compare?left={{ m.id }}">Compare +</a></div>
 </article>
 {% else %}<p>No matching models. <a href="/">Clear filters</a></p>{% endfor %}
 </div>
+{% from 'research.html' import pager %}
+{{ pager(page,pages,paging) }}
