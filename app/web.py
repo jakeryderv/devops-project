@@ -1,50 +1,147 @@
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.catalog import DB, Entry, Filters, lookup, pair, register, search
-from app.database import Model
+from app.catalog import DB, Entry, Filters, describe, lookup, matching, pair, register
+from app.database import DatasetUse, Evaluation, Modality, Model, ModelTask, Task
+from app.research import charts, measurement
+from app.tasks import GUIDES
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
 
 
+class Page(Filters):
+    page: int = 1
+
+
 @router.get("/")
-def explore(request: Request, db: DB, filters: Annotated[Filters, Query()]):
-    records = search(db, filters)
-    context = {"rows": records, "filters": filters.model_dump()}
+def explore(request: Request, db: DB, filters: Annotated[Page, Query()]):
+    statement = matching(filters)
+    count = db.scalar(select(func.count()).select_from(statement.order_by(None).subquery())) or 0
+    pages = max(1, (count + 17) // 18)
+    page = max(1, min(filters.page, pages))
+    records = [describe(m) for m in db.scalars(statement.offset((page - 1) * 18).limit(18))]
+    ids = [m["id"] for m in records]
+    scores = dict(
+        db.execute(
+            select(Evaluation.model_id, func.count())
+            .where(Evaluation.model_id.in_(ids))
+            .group_by(Evaluation.model_id)
+        ).all()
+    )
+    params = filters.model_dump(exclude={"page"}, exclude_defaults=True)
+    context = {
+        "rows": records,
+        "scores": scores,
+        "filters": filters.model_dump(),
+        "page": page,
+        "pages": pages,
+        "count": count,
+        "paging": "/?" + urlencode(params) + ("&" if params else "") + "page=",
+    }
     if request.headers.get("HX-Request") and not request.headers.get("HX-History-Restore-Request"):
         return templates.TemplateResponse(request, "cards.html", context)
-    all_rows = search(db, Filters()) if any(filters.model_dump().values()) else records
     options = {}
-    for key, field in [
-        ("modality", "inputs"),
-        ("task", "tasks"),
-        ("architecture", "architecture"),
-        ("license", "license"),
-        ("access", "access"),
+    for key, column in [
+        ("modality", Modality.name),
+        ("task", Task.name),
+        ("architecture", Model.architecture),
+        ("license", Model.license),
+        ("access", Model.access),
     ]:
-        options[key] = sorted(
-            {
-                v
-                for row in all_rows
-                for v in (row[field] if isinstance(row[field], list) else [row[field]])
-                if v
-            }
+        options[key] = list(
+            db.scalars(select(column).distinct().where(column.is_not(None)).order_by(column))
         )
-    options["modality"] = sorted(set(options["modality"]).union(*(r["outputs"] for r in all_rows)))
+    options["evidence"] = ["Reported scores"]
+    total = db.scalar(select(func.count(Model.id)))
+    evaluated = db.scalar(select(func.count(Evaluation.model_id.distinct())))
     return templates.TemplateResponse(
-        request, "explore.html", {**context, "options": options, "total": len(all_rows)}
+        request,
+        "explore.html",
+        {**context, "options": options, "total": total, "evaluated": evaluated},
+    )
+
+
+@router.get("/tasks")
+@router.get("/datasets")
+@router.get("/benchmarks")
+def directory(request: Request, db: DB, q: str = "", name: str = "", page: int = 1):
+    kind = request.url.path[1:]
+    table, field = {
+        "tasks": (ModelTask, ModelTask.task),
+        "datasets": (DatasetUse, DatasetUse.dataset),
+        "benchmarks": (Evaluation, Evaluation.dataset),
+    }[kind]
+    items = (
+        select(field, func.count(table.model_id.distinct()))
+        .group_by(field)
+        .order_by(func.count(table.model_id.distinct()).desc(), field)
+    )
+    if q:
+        items = items.where(field.icontains(q.strip(), autoescape=True))
+    entries = db.execute(items).all()
+    models = []
+    if name:
+        models = [
+            describe(m)
+            for m in db.scalars(
+                select(Model)
+                .where(Model.id.in_(select(table.model_id).where(field == name)))
+                .order_by(Model.name)
+            )
+        ]
+        if not models:
+            raise HTTPException(404, "Entry not found")
+        ids = [m["id"] for m in models]
+        uses = db.scalars(
+            select(DatasetUse).where(DatasetUse.model_id.in_(ids), DatasetUse.dataset == name)
+        )
+        by_id = {m["id"]: m for m in models}
+        for m in models:
+            m.update(evaluations=[], roles=[])
+        for use in uses:
+            by_id[use.model_id]["roles"].append(use.role)
+        results = (
+            select(Evaluation)
+            .where(Evaluation.model_id.in_(ids))
+            .order_by(Evaluation.dataset, Evaluation.id)
+        )
+        if kind != "tasks":
+            results = results.where(Evaluation.dataset == name)
+        for evaluation in db.scalars(results):
+            by_id[evaluation.model_id]["evaluations"].append(measurement(evaluation))
+    pages = max(1, (len(entries) + 35) // 36)
+    page = max(1, min(pages, page))
+    return templates.TemplateResponse(
+        request,
+        "directory.html",
+        {
+            "kind": kind,
+            "guide": GUIDES.get(name),
+            "name": name,
+            "q": q,
+            "entries": entries[(page - 1) * 36 : page * 36],
+            "pages": pages,
+            "page": page,
+            "count": len(entries),
+            "paging": "?" + urlencode({"q": q}) + "&page=",
+            "models": models,
+            "charts": charts(models) if kind != "tasks" else [],
+        },
     )
 
 
 @router.get("/models/{model_id}")
 def details(request: Request, db: DB, model_id: int):
-    return templates.TemplateResponse(request, "detail.html", {"model": lookup(db, model_id)})
+    return templates.TemplateResponse(
+        request, "detail.html", {"model": lookup(db, model_id), "guides": GUIDES}
+    )
 
 
 @router.get("/compare")
@@ -59,6 +156,7 @@ def comparison(request: Request, db: DB, left: int | None = None, right: int | N
         {
             "choices": choices,
             "rows": rows,
+            "charts": charts(rows),
             "selected": [left, right],
             "error": "Pick two different models." if left and left == right else None,
             "specs": sorted({k for row in rows for k in row["specs"]}),

@@ -1,31 +1,17 @@
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import Channel, Family, Modality, Model, Organization, Task, session
+from app.database import Channel, Evaluation, Family, Modality, Model, Organization, Task, session
+from app.research import profile
+from app.schemas import Entry
 
 DB = Annotated[Session, Depends(session)]
-Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
-
-
-class Entry(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    name: Label
-    organization: Label
-    family: Label | None = None
-    description: str = Field(default="", max_length=2000)
-    architecture: Label | None = None
-    license: Label | None = None
-    access: Literal["public", "gated", "private", "unknown"] = "unknown"
-    tasks: list[Label] = Field(default_factory=list, max_length=20)
-    inputs: list[Label] = Field(default_factory=list, max_length=12)
-    outputs: list[Label] = Field(default_factory=list, max_length=12)
-    specs: dict[str, int | str] = Field(default_factory=dict, max_length=30)
 
 
 def save(db: Session, entry: Entry, model: Model | None = None) -> Model:
@@ -84,9 +70,10 @@ class Filters(BaseModel):
     architecture: str = ""
     license: str = ""
     access: str = ""
+    evidence: str = ""
 
 
-def search(db: Session, filters: Filters):
+def matching(filters: Filters):
     query = select(Model).order_by(func.lower(Model.name), Model.organization)
     if filters.q:
         query = query.where(
@@ -104,14 +91,20 @@ def search(db: Session, filters: Filters):
     for attr in ("architecture", "license", "access"):
         if value := getattr(filters, attr):
             query = query.where(getattr(Model, attr) == value)
-    return [describe(model) for model in db.scalars(query)]
+    if filters.evidence == "Reported scores":
+        query = query.where(Model.id.in_(select(Evaluation.model_id)))
+    return query
+
+
+def search(db: Session, filters: Filters):
+    return [describe(model) for model in db.scalars(matching(filters))]
 
 
 def lookup(db: Session, model_id: int):
     model = db.get(Model, model_id)
     if not model:
         raise HTTPException(404, "Model not found")
-    return describe(model)
+    return {**describe(model), **profile(db, model)}
 
 
 def pair(db: Session, left: int, right: int):

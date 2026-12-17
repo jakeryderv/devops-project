@@ -1,0 +1,49 @@
+{% macro pager(page,pages,paging) %}
+{% if pages>1 %}
+<div class="pager">
+{% if page>1 %}<a href="{{paging}}{{page-1}}">← Previous</a>{% endif %}
+<span>Page {{page}} of {{pages}}</span>
+{% if page<pages %}<a href="{{paging}}{{page+1}}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro plots(charts) %}
+{% if charts %}
+<section class="plot" data-plot>
+<div class="line"><h2>Shared benchmarks</h2><small>{{ charts|length }} matched measures</small></div>
+<label>Choose a measure
+<select data-measure>
+{% for c in charts %}<option value="{{loop.index0}}">{{c.dataset}} · {{c.label}} · {{c.protocol.get('config', c.protocol.get('resolution',''))}} {{c.protocol.get('split','')}}</option>{% endfor %}
+</select></label>
+{% for c in charts %}
+<div data-panel {% if not loop.first %}hidden{% endif %}>
+<h3>{{c.label}} <small>{{c.direction}} is better</small></h3>
+<p>{{c.task}} · {{c.origin}}{% for k,v in c.protocol.items() %} · {{k}} {{v}}{% endfor %}</p>
+{% for point in c.points %}
+<div class="barrow"><a href="/models/{{point.id}}">{{point.name}}</a>
+<div class="track"><div style="width:{{100*point.value/c.peak}}%"></div></div>
+<a href="{{point.url}}" title="Open source">{{point.value|round(3)}} ↗</a></div>
+{% endfor %}
+</div>
+{% endfor %}
+<p>Bars start at zero. Values come from linked sources. Matching reported settings cannot rule out differences in preprocessing or hardware.</p>
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro reports(results) %}
+{% if results %}
+<div data-report>
+{% if results|length>4 %}<input type="search" aria-label="Filter reported results" placeholder="Filter datasets, tasks or metrics" data-filter>{% endif %}
+{% for e in results %}
+<details class="result" {% if loop.first and results|length<5 %}open{% endif %}>
+<summary>{{e.dataset}} · {{e.task}} <small>{{e.protocol.get('config','')}} {{e.protocol.get('split','')}} · {{e.scores|length}} metric{{'' if e.scores|length==1 else 's'}}</small></summary>
+<a href="/benchmarks?name={{e.dataset|urlencode}}">Explore benchmark</a> · <a href="{{e.url}}">{{e.origin}} ↗</a>
+<p>{% for k,v in e.protocol.items() %}{{k}} {{v}}{{' · ' if not loop.last}}{% else %}Setup not specified{% endfor %}</p>
+<dl>{% for k,v in e.scores.items() %}<dt>{{k}}</dt><dd>{{v}}</dd>{% endfor %}</dl>
+</details>
+{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}

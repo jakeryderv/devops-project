@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% from 'research.html' import plots, reports, pager %}
+{% block title %}{{kind|capitalize}}{% endblock %}
+{% block content %}
+{% if not name %}
+<div class="banner"><div><span class="overline">Explore the catalog</span><h1>{{kind|capitalize}}</h1>
+<p>{{ {'tasks':'Find models by what they do.','datasets':'Trace dataset mentions, training stages and evaluations.','benchmarks':'Explore reported measurements by evaluation dataset.'}[kind] }}</p></div></div>
+<form class="search"><input type="search" name="q" aria-label="Search {{kind}}" placeholder="Search {{kind}}" value="{{q}}"><button>Search</button></form>
+{% if kind=='benchmarks' and not q %}<div class="shortcuts">Compare scores
+{% for dataset in ['librispeech_asr','imagenet-1k','coco','mteb/amazon_counterfactual'] %}<a href="?name={{dataset|urlencode}}">{{dataset}}</a>{% endfor %}</div>{% endif %}
+<div class="line"><strong>{{count}} {{kind}}</strong><small>By model count ↓</small></div>
+<div class="cards">
+{% for title,n in entries %}
+<a class="tile" href="?name={{title|urlencode}}">{{title}}<span>{{n}} model{{'' if n==1 else 's'}} →</span></a>
+{% else %}<p>No results. <a href="/{{kind}}">Clear search</a></p>{% endfor %}</div>
+{{pager(page,pages,paging)}}
+{% else %}
+<a href="/{{kind}}">← All {{kind}}</a>
+<h1>{{name}}</h1>
+{% if guide %}<p class="guide">{{guide}}</p>{% endif %}
+<p>{{models|length}} models · {% if kind=='tasks' %}Primary registry task{% elif kind=='benchmarks' %}Results retain their reported scales. Check each evaluation setup before comparing.{% else %}A card reference alone does not confirm how the dataset was used.{% endif %}</p>
+{% if kind=='benchmarks' %}<a href="/datasets?name={{name|urlencode}}">View dataset uses →</a>{% endif %}
+{{plots(charts)}}
+<div class="listing">
+{% for m in models %}
+<section><div class="line"><a href="/models/{{m.id}}">{{m.organization}} / {{m.name}}</a><a href="/compare?left={{m.id}}">Compare +</a></div>
+<p>{{m.tasks|join(', ')}}{% for role in m.roles %} · {{role}}{% endfor %}</p>
+{% if m.evaluations and kind!='tasks' %}{{reports(m.evaluations)}}{% elif m.evaluations %}<a href="/models/{{m.id}}#results">{{m.evaluations|length}} reported evaluations</a>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

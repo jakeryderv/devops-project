@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'research.html' import reports %}
 {% block title %}{{ model.name }}{% endblock %}
 {% block content %}
 <a href="/">← All models</a>
@@ -6,11 +7,30 @@
 <p>{{ model.organization }} · {{ model.access|capitalize }}</p>
 <p>{{ model.description }}</p>
 <a class="button" href="/compare?left={{model.id}}">Compare with another model</a>
+{% if model.evaluations %}<a class="jump" href="#results">{{model.evaluations|length}} evaluations ↓</a>{% endif %}
+{% for task in model.tasks %}{% if guides.get(task) %}<p class="guide">{{guides[task]}}</p>{% endif %}{% endfor %}
+<h2>Capabilities & specifications</h2>
 <dl>
-{% for key in ['family','architecture','license','tasks','inputs','outputs'] %}
-<dt>{{ key|capitalize }}</dt><dd>{{ (model[key]|join(', ') if key in ['tasks','inputs','outputs'] else model[key]) or 'Unknown' }}</dd>
+{% for key in ['family','architecture','license','inputs','outputs'] %}
+<dt>{{ key|capitalize }}</dt><dd>{{ (model[key]|join(', ') if key in ['inputs','outputs'] else model[key]) or 'Unknown' }}</dd>
 {% endfor %}
+<dt>Primary task</dt><dd>{% for task in model.tasks %}<a href="/tasks?name={{task|urlencode}}">{{task}}</a> {% else %}Unknown{% endfor %}</dd>
 {% for k,v in model.specs.items() %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
-<dt>Source</dt><dd>{% if model.source %}<a href="{{model.source.url}}">Hugging Face ↗</a> · Retrieved {{model.source.retrieved_at.date()}}{% else %}Manual entry{% endif %}</dd>
+<dt>Source</dt><dd>{% if model.source %}<a href="{{model.source.url}}">Hugging Face ↗</a> · Retrieved {{model.source.retrieved_at.date()}}
+{% if model.revision %} · <a href="{{model.source.url}}/blob/{{model.revision}}/README.md">Revision {{model.revision[:8]}}</a>{% endif %}
+{% if model.reference %} · <a href="{{model.reference}}">Additional documentation ↗</a>{% endif %}
+{% else %}Manual entry{% endif %}</dd>
+{% if model.papers %}<dt>Linked papers</dt><dd>{% for id in model.papers %}<a href="https://arxiv.org/abs/{{id}}">{{id}} ↗</a> {% endfor %}</dd>{% endif %}
 </dl>
+<h2>Training & datasets</h2>
+{% if model.datasets %}
+<p>Only explicit training stages are labeled. Other references may describe testing or related work.</p>
+<div class="shortcuts">{% for use in model.datasets %}<a href="/datasets?name={{use.name|urlencode}}">{{use.name}} · {{use.role}}</a>{% endfor %}</div>
+{% else %}<p>No training data documented in this snapshot.</p>{% endif %}
+{% if model.limitations %}<h2>Limitations</h2><p>{{model.limitations}}</p>{% endif %}
+<h2 id="results">Reported evaluations</h2>
+{% if model.evaluations %}
+<p>Raw scores use the source’s units and scale. Model Atlas has not run these tests.</p>
+{{reports(model.evaluations)}}
+{% else %}<p>No structured scores in this snapshot.</p>{% endif %}
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'research.html' import plots %}
 {% block title %}Compare{% endblock %}
 {% block content %}
 <h1>Compare models</h1>
@@ -10,10 +11,17 @@
 </select></label>
 {% endfor %}<button>Compare</button>
 </form>
+{% if not rows %}<div class="shortcuts">Find comparable models
+<a href="/benchmarks?name=librispeech_asr">Speech recognition</a>
+<a href="/benchmarks?name=imagenet-1k">Image classification</a>
+<a href="/benchmarks?name=coco">Object detection</a></div>{% endif %}
 {% if error %}<p role="alert">{{error}}</p>{% endif %}
 {% if rows %}
+{{plots(charts)}}
+{% if not charts %}<p>No shared measures with a confirmed scale and matching setup. Open each model for its raw reports.</p>{% endif %}
 <table><thead><tr><th>Specification</th>{% for m in rows %}<th><a href="/models/{{m.id}}">{{m.name}}</a></th>{% endfor %}</tr></thead>
 <tbody>
+<tr><th>Evaluations</th>{% for m in rows %}<td><a href="/models/{{m.id}}#results">{{m.evaluations|length}} reports</a></td>{% endfor %}</tr>
 {% for field in ['organization','family','architecture','tasks','inputs','outputs','license','access'] %}
 <tr><th>{{field|capitalize}}</th>{% for m in rows %}<td>{{ (m[field]|join(', ') if field in ['tasks','inputs','outputs'] else m[field]) or 'Unknown' }}</td>{% endfor %}</tr>
 {% endfor %}
