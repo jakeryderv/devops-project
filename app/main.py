@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
@@ -16,12 +16,12 @@ app.include_router(router)
 
 
 @app.get("/healthz")
-def health():
+def health() -> dict[str, str]:
     return {"status": "alive"}
 
 
 @app.get("/ready")
-def ready(db: DB):
+def ready(db: DB) -> dict[str, str]:
     try:
         db.execute(select(Model.id).limit(1))
     except SQLAlchemyError as error:
@@ -30,27 +30,27 @@ def ready(db: DB):
 
 
 @app.get("/api/models")
-def models(db: DB, filters: Annotated[Filters, Query()]):
+def models(db: DB, filters: Annotated[Filters, Query()]) -> list[dict]:
     return search(db, filters)
 
 
 @app.post("/api/models", status_code=201)
-def create(db: DB, entry: Entry):
+def create(db: DB, entry: Entry) -> dict:
     return lookup(db, register(db, entry).id)
 
 
 @app.get("/api/models/{model_id}")
-def detail(db: DB, model_id: int):
+def detail(db: DB, model_id: int) -> dict:
     return lookup(db, model_id)
 
 
 @app.get("/api/compare")
-def compare(db: DB, left: int, right: int):
+def compare(db: DB, left: int, right: int) -> list[dict]:
     return pair(db, left, right)
 
 
 @app.exception_handler(OperationalError)
-def database_outage(request, error):
+def database_outage(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(
         status_code=503,
         content={"detail": "Catalog unavailable"},

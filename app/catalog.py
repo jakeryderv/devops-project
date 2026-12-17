@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,7 +38,7 @@ def save(db: Session, entry: Entry, model: Model | None = None) -> Model:
     return model
 
 
-def register(db: Session, entry: Entry):
+def register(db: Session, entry: Entry) -> Model:
     try:
         model = save(db, entry)
         db.commit()
@@ -48,7 +48,7 @@ def register(db: Session, entry: Entry):
         raise HTTPException(409, "Model already registered for this organization") from error
 
 
-def describe(model: Model):
+def describe(model: Model) -> dict:
     source = model.source
     return {
         **{c.name: getattr(model, c.name) for c in Model.__table__.columns},
@@ -73,7 +73,7 @@ class Filters(BaseModel):
     evidence: str = ""
 
 
-def matching(filters: Filters):
+def matching(filters: Filters) -> Select[Model]:
     query = select(Model).order_by(func.lower(Model.name), Model.organization)
     if filters.q:
         query = query.where(
@@ -96,18 +96,18 @@ def matching(filters: Filters):
     return query
 
 
-def search(db: Session, filters: Filters):
+def search(db: Session, filters: Filters) -> list[dict]:
     return [describe(model) for model in db.scalars(matching(filters))]
 
 
-def lookup(db: Session, model_id: int):
+def lookup(db: Session, model_id: int) -> dict:
     model = db.get(Model, model_id)
     if not model:
         raise HTTPException(404, "Model not found")
     return {**describe(model), **profile(db, model)}
 
 
-def pair(db: Session, left: int, right: int):
+def pair(db: Session, left: int, right: int) -> list[dict]:
     if left == right:
         raise HTTPException(422, "Choose two different models")
     return [lookup(db, left), lookup(db, right)]

@@ -76,12 +76,12 @@ def clean_snapshot(raw: dict) -> dict:
     return fields
 
 
-def notes(meta: Metadata):
+def notes(meta: Metadata) -> dict:
     extra = SUPPLEMENT.get(meta.id, {})
     return extra if extra.get("revision") == meta.sha else {}
 
 
-def record(db: Session, model: Model, meta: Metadata, raw: dict):
+def record(db: Session, model: Model, meta: Metadata, raw: dict) -> None:
     for cls in (DatasetUse, Evaluation):
         db.execute(delete(cls).where(cls.model_id == model.id))
     extra = notes(meta)

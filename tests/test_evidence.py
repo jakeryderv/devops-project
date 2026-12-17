@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from app.database import DatasetUse, Evaluation
 from app.ingestion.evidence import SUPPLEMENT, clean_snapshot
-from app.ingestion.huggingface import ingest
+from app.ingestion.huggingface import Snapshot, ingest
 from app.ingestion.normalization import Metadata
 
 
@@ -43,7 +43,7 @@ def test_refresh_is_atomic_and_replaces_evidence(db):
     }
     metadata = clean_snapshot(raw)
     assert "sensitive" not in str(metadata)
-    old = {"metadata": metadata, "retrieved_at": "2026-01-01T00:00:00Z"}
+    old: Snapshot = {"metadata": metadata, "retrieved_at": "2026-01-01T00:00:00Z"}
     ingest(db, old)
     ingest(db, old)
     assert db.scalars(select(Evaluation)).one().scores == {"accuracy": 0.9}

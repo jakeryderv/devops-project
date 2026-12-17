@@ -2,6 +2,7 @@
 
 import re
 from collections import defaultdict
+from typing import TypedDict
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,7 +12,16 @@ from app.ingestion.evidence import notes
 from app.ingestion.normalization import Metadata
 
 
-def measurement(e: Evaluation):
+class Measurement(TypedDict):
+    task: str
+    dataset: str
+    protocol: dict[str, str]
+    scores: dict[str, float]
+    origin: str
+    url: str
+
+
+def measurement(e: Evaluation) -> Measurement:
     return {
         "dataset": e.dataset,
         "task": e.task,
@@ -22,7 +32,7 @@ def measurement(e: Evaluation):
     }
 
 
-def profile(db: Session, model: Model):
+def profile(db: Session, model: Model) -> dict:
     source = model.source
     if not source:
         return {}
@@ -49,7 +59,7 @@ def profile(db: Session, model: Model):
     }
 
 
-def charts(rows):
+def charts(rows: list[dict]) -> list[dict]:
     """Keep raw scores accessible even where reporting conventions are ambiguous."""
     groups = defaultdict(list)
     for m in rows:

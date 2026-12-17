@@ -3,15 +3,18 @@ def test_catalog_pages(client):
         assert client.get(path).status_code == 200
     data = {"name": "Probe", "organization": "Example", "inputs": "text, image", "outputs": "text"}
     detail = client.post("/add", data=data)
-    assert "Manual entry" in detail.text and "Probe" in detail.text
+    assert "Manual entry" in detail.text
+    assert "Probe" in detail.text
     assert client.post("/add", data=data).status_code == 409
     assert "Probe" in client.get("/?modality=image").text
     partial = client.get("/?q=missing", headers={"HX-Request": "true"})
-    assert "No matching models" in partial.text and "<html" not in partial.text
+    assert "No matching models" in partial.text
+    assert "<html" not in partial.text
     second = client.post("/api/models", json={"name": "Another", "organization": "Lab"}).json()
     first = str(detail.url).split("/")[-1]
     comparison = client.get(f"/compare?left={first}&right={second['id']}")
-    assert "Specification" in comparison.text and "Another" in comparison.text
+    assert "Specification" in comparison.text
+    assert "Another" in comparison.text
 
 
 def test_reported_comparison_and_directories(client, db):
@@ -46,5 +49,6 @@ def test_paginated_search(client):
     for i in range(19):
         client.post("/api/models", json={"name": f"Row {i:02}", "organization": "Lab"})
     first = client.get("/?q=Row").text
-    assert "Row 18" not in first and "Page 1 of 2" in first
+    assert "Row 18" not in first
+    assert "Page 1 of 2" in first
     assert "Row 18" in client.get("/?q=Row&page=2").text
