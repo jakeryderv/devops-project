@@ -63,3 +63,34 @@ def test_catalog_outage_does_not_leak_driver_details(client, db, monkeypatch):
     assert response.status_code == 503
     assert response.headers["retry-after"] == "3"
     assert "private" not in response.text
+
+
+def test_search_avoids_per_model_queries(client, db):
+    """Search should load relationships in batches as result size grows."""
+    from sqlalchemy import event
+
+    connection = db.connection()
+
+    def count_reads(term, expected):
+        reads = []
+
+        def observe(conn, cursor, statement, parameters, context, executemany):
+            if statement.lstrip().upper().startswith("SELECT"):
+                reads.append(statement)
+
+        db.expunge_all()
+        event.listen(connection, "before_cursor_execute", observe)
+        try:
+            result = client.get("/api/models", params={"q": term})
+            assert result.status_code == 200
+            assert len(result.json()) == expected
+            return len(reads)
+        finally:
+            event.remove(connection, "before_cursor_execute", observe)
+
+    for i in range(24):
+        response = client.post("/api/models", json={**SAMPLE, "name": f"Batch-{i:02}"})
+        assert response.status_code == 201
+    single = count_reads("Batch-00", 1)
+    assert single > 0
+    assert count_reads("Batch-", 24) == single
