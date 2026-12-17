@@ -28,6 +28,18 @@ install_tool() {
 [[ $(uname -sm) == 'Linux x86_64' ]] || {
   echo 'Tool bootstrap requires Linux x86_64' >&2; exit 1
 }
+cluster_tools() {
+  install_tool tofu bc44eb6b06446ba83bd4072114891987f590f66cca712737a7f1147c50c539ce \
+    opentofu/opentofu/releases/download/v1.13.9/tofu_1.13.9_linux_amd64.zip
+  install_tool kubectl 123d8c8844f46b1244c547fffb3c17180c0c26dac9890589fe7e67763298748e \
+    https://dl.k8s.io/release/v1.36.0/bin/linux/amd64/kubectl
+}
+if [[ ${1:-} == staging ]]; then
+  install_tool kind aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d \
+    kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+  cluster_tools
+  exit 0
+fi
 install_tool gitleaks 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb \
   gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
 if [[ ${1:-} == secrets ]]; then exit 0; fi
@@ -44,7 +56,4 @@ install_tool shfmt f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5
   mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64
 install_tool shellcheck 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e \
   koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz shellcheck-v0.12.0/shellcheck
-install_tool tofu bc44eb6b06446ba83bd4072114891987f590f66cca712737a7f1147c50c539ce \
-  opentofu/opentofu/releases/download/v1.13.9/tofu_1.13.9_linux_amd64.zip
-install_tool kubectl 123d8c8844f46b1244c547fffb3c17180c0c26dac9890589fe7e67763298748e \
-  https://dl.k8s.io/release/v1.36.0/bin/linux/amd64/kubectl
+cluster_tools

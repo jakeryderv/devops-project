@@ -49,6 +49,10 @@ dev:
 test-e2e: build
     ./scripts/test-image.sh
 
+test-cluster: build
+    ./scripts/tools.sh staging
+    PATH="$PWD/.local-tools/quality:$PATH" ./scripts/cluster-test.sh model-atlas:dev
+
 build:
     docker build -t model-atlas:dev .
 
