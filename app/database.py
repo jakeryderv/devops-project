@@ -1,4 +1,5 @@
 import os
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
 from sqlalchemy import URL, ForeignKey, UniqueConstraint, create_engine
@@ -20,7 +21,7 @@ engine = create_engine(
 )
 
 
-def session():
+def session() -> Iterator[Session]:
     with Session(engine) as db:
         yield db
 
@@ -111,7 +112,7 @@ class Evaluation(Base):
     model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"), index=True)
     dataset: Mapped[str] = mapped_column(index=True)
     task: Mapped[str]
-    protocol: Mapped[dict] = mapped_column(JSONB)
-    scores: Mapped[dict] = mapped_column(JSONB)
+    protocol: Mapped[dict[str, str]] = mapped_column(JSONB)
+    scores: Mapped[dict[str, float]] = mapped_column(JSONB)
     origin: Mapped[str]
     url: Mapped[str]

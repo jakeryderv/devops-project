@@ -46,7 +46,7 @@ CHANNELS = {
 }
 
 
-def strings(value) -> list[str]:
+def strings(value: object) -> list[str]:
     items = value if isinstance(value, list) else [value]
     return list(
         dict.fromkeys(s.strip() for s in items if isinstance(s, str) and s.strip() and len(s) < 250)

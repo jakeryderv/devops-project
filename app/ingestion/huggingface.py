@@ -6,6 +6,7 @@ import re
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 
 import httpx
 from sqlalchemy import select
@@ -17,7 +18,12 @@ from app.ingestion.evidence import clean_snapshot, notes, record
 from app.ingestion.normalization import Metadata
 
 
-def fetch(identifier: str):
+class Snapshot(TypedDict):
+    metadata: dict
+    retrieved_at: str
+
+
+def fetch(identifier: str) -> Snapshot:
     if not re.fullmatch(r"[\w-][\w.-]*/[\w-][\w.-]*", identifier):
         raise ValueError("Expected organization/model")
     for attempt in range(3):
@@ -37,7 +43,7 @@ def fetch(identifier: str):
     return {"metadata": raw, "retrieved_at": datetime.now(UTC).isoformat()}
 
 
-def ingest(db: Session, snapshot: dict):
+def ingest(db: Session, snapshot: Snapshot) -> Model:
     raw = snapshot["metadata"]
     meta = Metadata.model_validate(raw)
     when = datetime.fromisoformat(snapshot["retrieved_at"])
@@ -62,7 +68,7 @@ def ingest(db: Session, snapshot: dict):
     return model
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "ids", nargs="*", help="organization/model identifiers (omit for offline seed)"
@@ -74,7 +80,7 @@ def main():
     args = parser.parse_args()
     if args.refresh:
         if args.ids or not 1 <= args.limit <= 100:
-            parser.error("Refresh takes no IDs and requires 1–100 records")
+            parser.error("Refresh takes no IDs and requires 1 to 100 records")
         seed = json.loads(Path("data/seed/models.json").read_text())
         start = (datetime.now(UTC).date().toordinal() * args.limit) % len(seed)
         failed = []

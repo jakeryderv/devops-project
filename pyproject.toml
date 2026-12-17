@@ -20,4 +20,8 @@ testpaths = ["tests"]
 line-length = 100
 
 [tool.ruff.lint]
-extend-select = ["I"]
+extend-select = ["I", "B", "UP", "SIM", "C4", "PIE", "PERF", "PT", "RUF", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+"migrations/**" = ["ANN"]

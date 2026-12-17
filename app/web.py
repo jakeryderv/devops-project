@@ -2,7 +2,7 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -21,7 +21,7 @@ class Page(Filters):
 
 
 @router.get("/")
-def explore(request: Request, db: DB, filters: Annotated[Page, Query()]):
+def explore(request: Request, db: DB, filters: Annotated[Page, Query()]) -> Response:
     statement = matching(filters)
     count = db.scalar(select(func.count()).select_from(statement.order_by(None).subquery())) or 0
     pages = max(1, (count + 17) // 18)
@@ -71,7 +71,7 @@ def explore(request: Request, db: DB, filters: Annotated[Page, Query()]):
 @router.get("/tasks")
 @router.get("/datasets")
 @router.get("/benchmarks")
-def directory(request: Request, db: DB, q: str = "", name: str = "", page: int = 1):
+def directory(request: Request, db: DB, q: str = "", name: str = "", page: int = 1) -> Response:
     kind = request.url.path[1:]
     table, field = {
         "tasks": (ModelTask, ModelTask.task),
@@ -138,14 +138,16 @@ def directory(request: Request, db: DB, q: str = "", name: str = "", page: int =
 
 
 @router.get("/models/{model_id}")
-def details(request: Request, db: DB, model_id: int):
+def details(request: Request, db: DB, model_id: int) -> Response:
     return templates.TemplateResponse(
         request, "detail.html", {"model": lookup(db, model_id), "guides": GUIDES}
     )
 
 
 @router.get("/compare")
-def comparison(request: Request, db: DB, left: int | None = None, right: int | None = None):
+def comparison(
+    request: Request, db: DB, left: int | None = None, right: int | None = None
+) -> Response:
     choices = db.execute(
         select(Model.id, Model.organization, Model.name).order_by(Model.name)
     ).all()
@@ -165,12 +167,12 @@ def comparison(request: Request, db: DB, left: int | None = None, right: int | N
 
 
 @router.get("/add")
-def form(request: Request):
+def form(request: Request) -> Response:
     return templates.TemplateResponse(request, "add.html", {"values": {}})
 
 
 @router.post("/add")
-async def add(request: Request, db: DB):
+async def add(request: Request, db: DB) -> Response:
     values = dict(await request.form())
     data: dict[str, object] = {key: value for key, value in values.items() if value}
     for key in ("inputs", "outputs", "tasks"):
