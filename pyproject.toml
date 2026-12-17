@@ -13,6 +13,8 @@ dev = [
     "pre-commit>=4.7.0",
     "pre-commit-hooks>=6.0.0",
     "pytest-cov>=7.1.0",
+    "hypothesis>=6.177.1",
+    "respx>=0.23.1",
 ]
 
 [tool.pytest.ini_options]

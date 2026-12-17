@@ -31,3 +31,32 @@ def test_seed_has_unique_ids_and_matching_revisions():
         for result in info.get("results", []):
             assert result["url"].startswith("https://")
             assert all(type(x) in (int, float) for x in result["scores"].values())
+
+
+@pytest.mark.parametrize(
+    ("origin", "metric"), [("DETR authors", "box AP"), ("timm results", "Top-1 (%)")]
+)
+def test_charts_require_matching_protocols(origin, metric):
+    from app.research import charts
+
+    def row(model_id, split, score):
+        return {
+            "name": str(model_id),
+            "id": model_id,
+            "evaluations": [
+                {
+                    "dataset": "example",
+                    "task": "image",
+                    "protocol": {"split": split},
+                    "origin": origin,
+                    "url": "https://example.org",
+                    "scores": {metric: score},
+                }
+            ],
+        }
+
+    first = row(1, "test", 51)
+    assert not charts([first, row(2, "validation", 61)])
+    assert not charts([first, row(2, "test", -1)])
+    assert not charts([first, first])
+    assert charts([first, row(2, "test", 61)])[0]["points"][0]["id"] == 2

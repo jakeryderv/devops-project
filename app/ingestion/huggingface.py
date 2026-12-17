@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import TypedDict
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.catalog import save
@@ -49,6 +50,9 @@ def ingest(db: Session, snapshot: Snapshot) -> Model:
     when = datetime.fromisoformat(snapshot["retrieved_at"])
     if when.tzinfo is None:
         raise ValueError("A retrieval timezone is required")
+    # A row lock alone cannot protect the first import when no model exists yet.
+    # Serialize this registry ID until commit, then check the latest timestamp.
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(meta.id, 0))))
     model = db.scalar(select(Model).join(Source).where(Source.external_id == meta.id))
     if model and model.source and model.source.retrieved_at >= when:
         return model
@@ -90,7 +94,14 @@ def main() -> None:
                 snapshot = fetch(identifier)
                 with Session(get_engine()) as db, db.begin():
                     ingest(db, snapshot)
-            except (ValueError, TypeError, KeyError, AttributeError, httpx.HTTPError) as exc:
+            except (
+                ValueError,
+                TypeError,
+                KeyError,
+                AttributeError,
+                httpx.HTTPError,
+                IntegrityError,
+            ) as exc:
                 print(f"{identifier}: {type(exc).__name__}")
                 failed.append(identifier)
         print(f"Refreshed {args.limit - len(failed)} of {args.limit} models")
@@ -103,7 +114,7 @@ def main() -> None:
         else json.loads(Path("data/seed/models.json").read_text())
     )
     with Session(get_engine()) as db, db.begin():
-        for snapshot in snapshots:
+        for snapshot in sorted(snapshots, key=lambda row: row["metadata"]["id"]):
             ingest(db, snapshot)
     print(f"Processed {len(snapshots)} registry records")
 
