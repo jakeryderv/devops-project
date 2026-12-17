@@ -50,7 +50,7 @@ kubectl -n atlas get quota
 ### Deploy and verify
 
 ```bash
-image=ghcr.io/jakeryderv/model-atlas-sdi4213:eb0011a8a11d9806ac67933dd7fa26c12c7898cb
+image=ghcr.io/jakeryderv/model-atlas-sdi4213:24c3033342e7f8a5c8f0e0cb41cdfc2a04cba521
 docker pull "$image"
 ./scripts/deploy.sh
 kubectl -n atlas get pods,svc,pvc

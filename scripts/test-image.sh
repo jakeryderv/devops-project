@@ -5,10 +5,10 @@ image=${1:-model-atlas:dev}
 network=$(docker network create "atlas-test-$BASHPID")
 cleanup() {
   if [[ -n ${web:-} ]]; then
-    docker logs --tail 30 "$web"
-    docker stop "$web" >/dev/null
+    docker logs --tail 30 "$web" || true
+    docker stop "$web" >/dev/null || true
   fi
-  if [[ -n ${db:-} ]]; then docker stop "$db" >/dev/null; fi
+  if [[ -n ${db:-} ]]; then docker stop "$db" >/dev/null || true; fi
   docker network rm "$network" >/dev/null
 }
 trap cleanup EXIT

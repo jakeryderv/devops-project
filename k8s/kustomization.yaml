@@ -13,4 +13,4 @@ resources:
 images:
   - name: model-atlas
     newName: ghcr.io/jakeryderv/model-atlas-sdi4213
-    newTag: "eb0011a8a11d9806ac67933dd7fa26c12c7898cb"
+    newTag: "24c3033342e7f8a5c8f0e0cb41cdfc2a04cba521"

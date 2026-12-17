@@ -136,6 +136,20 @@ jobs:
             test-results/
           retention-days: 7
           if-no-files-found: ignore
+      - name: Select cluster rehearsal
+        id: cluster
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" ]] || ! git diff --quiet "$BASE" HEAD -- \
+            k8s infra scripts/cluster-test.sh scripts/deploy.sh scripts/tools.sh; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Rehearse rollout, rollback and PVC recovery in Kind
+        if: steps.cluster.outputs.run == 'true' || steps.release.outputs.publish == 'true'
+        run: |
+          ./scripts/tools.sh staging
+          PATH="$PWD/.local-tools/quality:$PATH" ./scripts/cluster-test.sh "$IMAGE"
       - name: Generate CycloneDX inventory for the scanned image
         if: steps.release.outputs.publish == 'true'
         run: |
