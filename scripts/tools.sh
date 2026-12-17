@@ -31,6 +31,9 @@ install_tool() {
 install_tool gitleaks 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb \
   gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
 if [[ ${1:-} == secrets ]]; then exit 0; fi
+install_tool trivy c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 \
+  aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+if [[ ${1:-} == security ]]; then exit 0; fi
 install_tool hadolint a61d39d96e6567f80066a978f37374116392ebae7024f1e09130eb1c96402244 \
   hadolint/hadolint/releases/download/v2.16.1/hadolint-linux-x86_64
 install_tool kubeconform 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 \

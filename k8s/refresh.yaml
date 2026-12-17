@@ -16,6 +16,9 @@ spec:
       template:
         spec:
           automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
           restartPolicy: Never
           containers:
             - name: refresh
