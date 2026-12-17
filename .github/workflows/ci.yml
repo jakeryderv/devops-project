@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/jakeryderv/devops-project:${{ github.sha }}
+  IMAGE: ghcr.io/jakeryderv/model-atlas-sdi4213:${{ github.sha }}
 
 jobs:
   verify:
@@ -40,7 +40,7 @@ jobs:
           uv run alembic check
           uv run pytest -q
       - name: Build runtime
-        run: docker build -t "$IMAGE" .
+        run: docker build --provenance=false --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
       - name: Trivy vulnerability gate
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -58,7 +58,7 @@ jobs:
         with:
           name: scanned
           path: image.tar.gz
-          retention-days: 1
+          retention-days: 30
 
   publish:
     if: github.event_name == 'push'
@@ -79,3 +79,4 @@ jobs:
           docker load -i image.tar.gz
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
+          docker buildx imagetools inspect "$IMAGE"
