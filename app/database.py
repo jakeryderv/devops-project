@@ -88,7 +88,30 @@ class Source(Base):
     model_id: Mapped[int] = mapped_column(ForeignKey("models.id"), primary_key=True)
     external_id: Mapped[str] = mapped_column(unique=True)
     url: Mapped[str]
-    metadata_snapshot: Mapped[dict] = mapped_column(JSONB)
+    metadata_snapshot: Mapped[dict] = mapped_column(JSONB, deferred=True)
     retrieved_at: Mapped[datetime] = mapped_column(
         TIMESTAMP(timezone=True), default=lambda: datetime.now(UTC)
     )
+
+
+class DatasetUse(Base):
+    """A dataset mention alone does not establish a training or testing role."""
+
+    __tablename__ = "dataset_uses"
+    model_id: Mapped[int] = mapped_column(
+        ForeignKey("models.id", ondelete="CASCADE"), primary_key=True
+    )
+    dataset: Mapped[str] = mapped_column(primary_key=True, index=True)
+    role: Mapped[str] = mapped_column(primary_key=True)
+
+
+class Evaluation(Base):
+    __tablename__ = "evaluations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("models.id", ondelete="CASCADE"), index=True)
+    dataset: Mapped[str] = mapped_column(index=True)
+    task: Mapped[str]
+    protocol: Mapped[dict] = mapped_column(JSONB)
+    scores: Mapped[dict] = mapped_column(JSONB)
+    origin: Mapped[str]
+    url: Mapped[str]
