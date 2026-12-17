@@ -25,13 +25,13 @@ def test_reported_comparison_and_directories(client, db):
     from app.research import charts
 
     selected = {"openai/whisper-base", "openai/whisper-tiny", "google/vit-base-patch16-224"}
-    ids = [
-        ingest(db, row).id
+    ids = {
+        row["metadata"]["id"]: ingest(db, row).id
         for row in json.loads(Path("data/seed/models.json").read_text())
         if row["metadata"]["id"] in selected
-    ]
+    }
     assert len(ids) == 3
-    path = f"/compare?left={ids[1]}&right={ids[2]}"
+    path = f"/compare?left={ids['openai/whisper-base']}&right={ids['openai/whisper-tiny']}"
     assert "Word error rate" in client.get(path).text
     pair = client.get("/api" + path).json()
     assert len(charts(pair)) == 2

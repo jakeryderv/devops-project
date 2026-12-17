@@ -27,7 +27,7 @@ test-integration:
     ./scripts/test-db.sh uv run --locked pytest -q tests/integration
 
 coverage:
-    ./scripts/test-db.sh uv run --locked pytest -q --cov=app --cov-branch --cov-fail-under=85 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
+    ./scripts/test-db.sh uv run --locked pytest -q --cov=app --cov-branch --cov-fail-under=90 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
 
 check: lock lint typecheck test
 

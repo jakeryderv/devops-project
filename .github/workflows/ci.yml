@@ -38,7 +38,7 @@ jobs:
           docker compose exec -T db createdb -U atlas atlas_test
           uv run alembic upgrade head
           uv run alembic check
-          uv run pytest -q --cov=app --cov-branch --cov-fail-under=85 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
+          uv run pytest -q --cov=app --cov-branch --cov-fail-under=90 --cov-report=term-missing --cov-report=xml --junitxml=junit.xml
           uv run python -m app.ingestion.huggingface
           npm install --prefix "$RUNNER_TEMP" --no-save --ignore-scripts playwright@1.66.0
           uv run uvicorn app.main:app &
