@@ -10,17 +10,25 @@ format:
     fontsize: 11pt
     linestretch: 1.13
     colorlinks: true
+    urlcolor: linkblue
     include-in-header:
       text: |
         \usepackage{fancyhdr}
         \usepackage{titlesec}
         \definecolor{atlas}{HTML}{006458}
         \definecolor{ink}{HTML}{16353B}
+        \definecolor{linkblue}{HTML}{075BA5}
+        \definecolor{mist}{HTML}{EDF6F5}
+        \newcommand{\project}[2]{\href{https://github.com/jakeryderv/devops-project/#1}{#2}}
+        \newcommand{\filelink}[2]{\project{blob/v2.2.0/#1}{#2}}
+        \newcommand{\folderlink}[2]{\project{tree/v2.2.0/#1}{#2}}
+        \newcommand{\shot}[2]{\filelink{evidence/#1.png}{#2}}
+        \newcommand{\sepmark}{\enspace\textcolor{atlas}{\textperiodcentered}\enspace}
         \pagestyle{fancy}
         \fancyhf{}
         \fancyhead[L]{\small\color{atlas}\textbf{MODEL ATLAS  /  v2.2.0}}
         \fancyhead[R]{\small SDI 4213-980   /   DevOps Final Project}
-        \fancyfoot[L]{\small\color{atlas}\href{https://github.com/jakeryderv/devops-project/tree/v2.2.0}{github.com/jakeryderv/devops-project}}
+        \fancyfoot[L]{\small Jake Van Slyke\sepmark\href{https://github.com/jakeryderv/devops-project}{github.com/jakeryderv/devops-project}}
         \fancyfoot[R]{\small\thepage\ / 3}
         \setlength{\headheight}{15pt}
         \titleformat{\section}{\color{ink}\fontsize{24}{28}\selectfont\bfseries}{}{0pt}{}
@@ -29,72 +37,101 @@ format:
         \titlespacing*{\subsection}{0pt}{13pt}{4pt}
 ---
 
-# Deploying a model catalog
+# Deploying Model Atlas
 
-Model Atlas lets users find, compare and register AI models. Its offline catalog covers 300 models and 39 tasks. It includes published scores for 85 models and training information for 15. The app stores metadata, so a grader can reproduce the deployment without a GPU or paid API access.
+I built Model Atlas to compare AI models by task, training data and published results. The catalog starts with 300 models across 39 tasks. I included scores for 85 models and training details for 15. The app reads those results from PostgreSQL instead of running the models, so I can host it locally without a GPU.
+
+\begingroup
+\setlength{\fboxsep}{9pt}
+\noindent\colorbox{mist}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+\small
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}l@{\hspace{14pt}}l@{}}
+\textcolor{ink}{\textbf{Repository}} & \project{tree/v2.2.0}{https://github.com/jakeryderv/devops-project/tree/v2.2.0}\\
+\textbf{Deployment} & \filelink{README.md}{README and setup}\sepmark\folderlink{k8s}{Kubernetes manifests}\sepmark\folderlink{infra/opentofu}{OpenTofu}\\
+\textbf{Code and tests} & \folderlink{app}{Application}\sepmark\folderlink{tests}{Tests}\sepmark\filelink{Dockerfile}{Dockerfile}\sepmark\filelink{.dockerignore}{.dockerignore}\sepmark\filelink{.gitignore}{.gitignore}\\
+\textbf{Delivery} & \filelink{.github/workflows/ci.yml}{CI/CD workflow}\sepmark\project{actions/runs/50170457742}{Release checks}\sepmark\href{https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213}{Container image}\\
+\textbf{Evidence} & \folderlink{evidence}{All 17 screenshots}\sepmark\filelink{docs/architecture.pdf}{Architecture diagram}\sepmark\filelink{docs/compare.png}{Model comparison}
+\end{tabular}
+\end{minipage}}
+\endgroup
 
 \begin{center}
-\includegraphics[width=0.99\linewidth,height=4.65in,keepaspectratio]{docs/architecture.pdf}
+\includegraphics[width=0.99\linewidth,height=4.35in,keepaspectratio]{docs/architecture.pdf}
 \end{center}
 
-## Request and data flow
+## How a request reaches the database
 
-A browser reaches either FastAPI replica through the catalog NodePort. Both replicas query PostgreSQL through a ClusterIP Service. A separate Job runs migrations and loads the seed so the replicas can start without competing to initialize the database. Dashed lines show shared deployment inputs.
+I exposed the catalog on port 30080 through a NodePort Service. Either FastAPI replica can handle a request and query PostgreSQL through its internal ClusterIP Service. I moved migrations and the initial data import into a separate Job so the two replicas never compete to set up the database.
 
-A daily CronJob refreshes 30 entries from Hugging Face. Each import locks the registry ID until commit and checks the retrieval time. This prevents two concurrent first imports from inserting duplicates. Published results apply only to matching model revisions. A manual run refreshed 30 of 30 records (screenshot 10).
-
-## A comparison the grader can reproduce
-
-Open **Compare**, choose **Qwen3 math reasoning** and switch modes. For AIME 2025 the app compares three model sizes using the same sampling settings within each mode. The scores link to the [authors' report](https://arxiv.org/pdf/2505.09388v1#page=17). The deployment runs no model inference.
+I scheduled a daily CronJob to refresh 30 models from Hugging Face. When I ran it manually, all 30 updates succeeded. I tied benchmark results to specific model revisions to avoid carrying scores over to a newer version of a model.
 
 \newpage
 
 # Engineering decisions
 
-## Check the code and the packaged application
+## Testing the application and the image
 
-GitHub Actions runs four jobs in parallel. The quality job checks Python, types, formatting and offline tests. The PostgreSQL job verifies migrations, checks schema drift and runs the full Python suite. The infrastructure job validates workflows, shell scripts, the Dockerfile, OpenTofu and Kubernetes manifests. It also scans tracked files for secrets. The runtime job builds the image, scans it and tests it in Chrome.
+I split GitHub Actions into four parallel jobs on pull requests and pushes to main. One checks formatting, linting, types and offline tests. Another runs migrations and the full Python suite against PostgreSQL. The third validates the infrastructure files and scans for secrets. The fourth builds and scans the container, then runs browser tests against the packaged app.
 
-The local run passed **28 Python tests at 93.57% coverage** including branches. Four browser tests exercised search, charts, mobile layout and accessibility. The image test also upgraded a populated schema. These checks caught a packaging problem during development. A local build inherited restrictive directory permissions, so the non-root user could not read the migration files. The Dockerfile now grants read and directory traversal permissions while keeping the files owned by root.
+Locally, **28 Python tests passed with 93.57% coverage**, including branches. All four browser tests passed. One checks that the Qwen3 comparison keeps the two reasoning modes separate. The [Qwen3 authors](https://arxiv.org/pdf/2505.09388v1#page=17) used different sampling settings for each mode, so I only compare model sizes within the same mode.
 
-## Publish the image that passed verification
+Testing the image caught a file permission problem. A local build copied restrictive directory permissions into the image, and the non-root process could not read the migration files. I kept the files owned by root and gave the application read access and permission to traverse the directories.
 
-The Dockerfile pins Python 3.12 Alpine and uv by digest. A separate builder installs locked dependencies. Copying the environment into a smaller runtime keeps build tools out. Alpine reduced vulnerability findings during development. Its C library made testing the PostgreSQL driver inside the final image important. The process runs as UID 10001 with a read-only root filesystem.
+## Building and publishing the container
 
-High or critical Trivy findings block verification. When runtime inputs change on main, the publish job loads the verified artifact and pushes it to GHCR. Only this job has package-write permission. Signed attestations bind build provenance and the software inventory to the image digest. Kustomize pins the full Git SHA beginning `b2fd140`. Documentation changes leave the image unchanged.
+I pinned Python 3.12 Alpine and uv by digest. Installing the locked dependencies in a separate build stage kept the installer and build tools out of the runtime. Alpine reduced the number of vulnerability findings in my builds. Since Alpine uses musl, I also tested the PostgreSQL driver inside the final image. The app runs as UID 10001 with a read-only root filesystem.
 
-## Separate configuration, credentials and storage
+I configured Trivy to block high or critical findings. When runtime files change on main, the publish job sends the same image that passed verification to GitHub Container Registry. Only that job can write packages. I verified the signed build provenance and software inventory against the published digest.
 
-OpenTofu provisions the namespace and quota. Requested resources are capped at two CPU cores, 2 GiB of memory and 3 GiB of storage. Each web pod requests 100 millicores and 96 MiB, with limits of 500 millicores and 256 MiB. This leaves space for a replacement during rollouts.
+\begingroup
+\small
+\noindent\textbf{Image pinned in \filelink{k8s/kustomization.yaml}{Kustomize}}\par\noindent\footnotesize
+\texttt{ghcr.io/jakeryderv/model-atlas-sdi4213:b2fd1400f3d0860b4b626750c2a217d34fcd891f}
+\endgroup
 
-A ConfigMap holds connection settings and the refresh batch size. The deployment script generates a password and pipes it into a Secret on first use. It reuses the Secret because PostgreSQL retains its original credentials. Only a placeholder template is tracked.
+## Managing configuration, credentials and storage
 
-PostgreSQL uses one writer with a 1 GiB volume claim and a Recreate deployment strategy. This avoids competing writers during replacement. The volume survives pod deletion, but deleting the namespace can destroy data. Backups and database failover remain outside this single-node deployment.
+I used OpenTofu to create the atlas namespace and cap resource requests at two CPU cores, 2 GiB of memory and 3 GiB of storage. Each web pod requests 100 millicores and 96 MiB, with limits of 500 millicores and 256 MiB. This leaves room for a replacement pod during a rollout.
+
+I put the database host and refresh batch size in a ConfigMap. My [deployment script](https://github.com/jakeryderv/devops-project/blob/v2.2.0/scripts/deploy.sh) generates a password on first use and pipes it directly into a Kubernetes Secret. It reuses that Secret because PostgreSQL keeps its original credentials on disk. I committed only a [placeholder template](https://github.com/jakeryderv/devops-project/blob/v2.2.0/k8s/secret-template.yaml).
+
+I gave PostgreSQL a 1 GiB persistent volume claim and used the Recreate strategy to avoid two writers sharing the volume. This preserves data across pod replacements, but the database is briefly unavailable while it restarts. Deleting the namespace can also delete the data.
 
 \newpage
 
 # Failure and recovery
 
-## Proving the pipeline gate
+## Blocking a merge when a test fails
 
-PR 26 introduced an integration test before the comparison data. In the [intentionally failing run](https://github.com/jakeryderv/devops-project/actions/runs/50168176722), the test expected six charts and found zero. The other 27 Python tests passed. The independent runtime build succeeded, but the PostgreSQL job failed. The required `verify` check blocked merging. Publication is restricted to verified main builds.
+I pushed the Qwen3 integration test before adding the benchmark data. The [first run](https://github.com/jakeryderv/devops-project/actions/runs/50168176722) expected six charts and found zero. The other 27 Python tests passed. The runtime build succeeded, but the PostgreSQL job failed and the required \texttt{verify} check blocked the merge.
 
-After adding results for three benchmarks in two modes, the [same test passed](https://github.com/jakeryderv/devops-project/actions/runs/50168573070). The [release workflow](https://github.com/jakeryderv/devops-project/actions/runs/50168860583) published the image and signed attestations. Screenshots 05 through 08 show the successful release, failed check, scan and registry.
+I added results for three benchmarks in two reasoning modes. The [same test passed](https://github.com/jakeryderv/devops-project/actions/runs/50168573070), and the [release workflow](https://github.com/jakeryderv/devops-project/actions/runs/50168860583) published the verified image after the merge. My Trivy scan reported zero vulnerabilities.
 
-## Keeping the catalog available
+## Replacing a web pod under load
 
-The availability test sent 60 requests through the NodePort while deleting one of two ready catalog pods. Each request searched for Whisper models, so success required a database query. A five-second pre-stop delay gave the Service time to remove the terminating endpoint.
+I deployed from a fresh clone on Minikube 1.39.0 with Kubernetes 1.36.0. Both web replicas became ready, the API returned all 300 models and the four browser tests passed.
 
-**All 60 requests returned HTTP 200.** Kubernetes created a replacement and restored two available replicas (screenshots 14 and 15). This result covers the sampled interval on a single node. A separate [Kind rehearsal](https://github.com/jakeryderv/devops-project/actions/runs/50168917723) deployed a deliberately unavailable image, checked service readiness and rolled back to the working image.
+I sent 60 searches for Whisper models through the NodePort and deleted one web pod during the test. Each search required a database query. A five-second delay before shutdown gave Kubernetes time to stop routing requests to the terminating pod. **All 60 requests returned HTTP 200**, and the Deployment returned to two ready replicas. This test covered one pod failure on a single node. I also [tested rollback on Kind](https://github.com/jakeryderv/devops-project/actions/runs/50168917723) by deploying an unavailable image and restoring the working version.
 
 ## Checking persistence and diagnosing readiness
 
-The application stored `Atlas-Final-4213` as record 301 before pod deletion. After PostgreSQL restarted, a new query returned ID 301, the same organization, image input and text output. The replacement pod used the original bound claim (screenshots 13 and 16).
+Before the web pod test, I saved \texttt{Atlas-Final-4213} as record 301. Once both web replicas were ready again, I deleted the PostgreSQL pod. Its replacement mounted the original claim. I queried the API again and got back the same ID, organization, image input and text output.
 
-During a [recovery rehearsal](https://github.com/jakeryderv/devops-project/actions/runs/50165545087), both web pods reported Ready just before the Service returned an error saying no endpoints were available. The pod conditions and Service routing had updated at different times. The [corrected check](https://github.com/jakeryderv/devops-project/actions/runs/50166795502) retries unavailable requests for up to a minute and checks the first successful response for exactly 300 records. A wrong count still fails immediately.
+The cluster events showed PostgreSQL briefly rejecting connections during startup. I checked the web logs and saw \texttt{/ready} return HTTP 200 once database queries succeeded. Both web pods had zero restarts. I kept \texttt{/healthz} independent of PostgreSQL so a database outage would not restart healthy web processes.
 
-In screenshot 17, the replacement database initially rejected connections. The web pods then logged HTTP 200 on `/ready`, which queries PostgreSQL. Both pods showed zero restarts. The liveness probe checks only the web process, so this temporary database outage required no web restart.
+In an [earlier recovery test](https://github.com/jakeryderv/devops-project/actions/runs/50165545087), both pods reported Ready before the Service had endpoints. I [updated the check](https://github.com/jakeryderv/devops-project/actions/runs/50166795502) to retry unavailable requests for up to a minute. The first successful response still has to contain exactly 300 records.
 
-## Clean-clone check
+## Milestone screenshots
 
-A fresh GitHub clone on a separate Minikube profile created its own namespace, quota, Secret and volume. Both replicas became ready, the API returned all 300 seed records and four browser tests passed before manual writes.
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l@{\hspace{15pt}}l@{}}
+\textbf{Local build} & \shot{01-local-app}{01 App}\sepmark\shot{02-tests-pass}{02 Tests}\sepmark\shot{03-image-build}{03 Image build}\sepmark\shot{04-nonroot}{04 Non-root user}\\
+\textbf{CI and registry} & \shot{05-ci-pass}{05 CI pass}\sepmark\shot{06-ci-fail-gate}{06 Failed gate}\sepmark\shot{07-security-scan}{07 Scan}\sepmark\shot{08-registry-image}{08 Registry}\\
+\textbf{Kubernetes} & \shot{09-cluster-ready}{09 Cluster}\sepmark\shot{10-k8s-running}{10 Workloads}\sepmark\shot{11-config-secret}{11 Config and Secret}\sepmark\shot{12-probes-resources}{12 Probes and limits}\\
+\textbf{Recovery} & \shot{13-pvc-bound}{13 Bound claim}\sepmark\shot{14-zero-downtime}{14 Availability}\sepmark\shot{15-self-healing}{15 Self-healing}\sepmark\shot{16-data-persistence}{16 Persistence}\\
+\textbf{Operations} & \shot{17-operations}{17 Readiness events, application logs and resource usage}
+\end{tabular}
+\endgroup
