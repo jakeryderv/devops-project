@@ -1,0 +1,42 @@
+default:
+    @just --list
+
+setup:
+    uv sync --locked
+    ./scripts/tools.sh
+    uv run --locked pre-commit install
+
+lint:
+    uv run --locked ruff check .
+    uv run --locked ruff format --check .
+
+format:
+    uv run --locked ruff check --fix .
+    uv run --locked ruff format .
+
+typecheck:
+    uv run --locked ty check app tests migrations
+
+lock:
+    uv lock --check
+
+check: lock lint typecheck
+
+dev:
+    docker compose up -d --wait
+    uv run --locked --env-file .env alembic upgrade head
+    uv run --locked --env-file .env python -m app.ingestion.huggingface
+    uv run --locked --env-file .env uvicorn app.main:app --reload
+
+build:
+    docker build -t model-atlas:dev .
+
+deploy:
+    ./scripts/deploy.sh
+
+verify:
+    kubectl --context "${ATLAS_PROFILE:-atlas-devops}" -n atlas rollout status deployment/catalog --timeout=180s
+    kubectl --context "${ATLAS_PROFILE:-atlas-devops}" -n atlas get pods,svc,pvc,cronjob
+
+clean:
+    docker compose down

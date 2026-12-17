@@ -113,6 +113,12 @@ tofu -chdir=infra/opentofu destroy
 minikube delete -p "$ATLAS_PROFILE"
 ```
 
+## Developer setup
+
+On Linux x86-64, install uv and [just](https://just.systems/) and run `just setup`. This installs the locked development environment, verifies the Gitleaks download and installs both Git hooks for this clone. Use `just` to list tasks. Run `just format` to apply safe Ruff fixes and `just check` to verify the lockfile, lint, formatting and types.
+
+Commits scan staged changes for secrets and check conflicts, YAML, whitespace and Python. Review and stage any automatic fixes before committing again. Pushes run `just check`. The hooks need `uv` and `just` on your PATH.
+
 ## Local development and tests
 
 Use uv 0.13.6 with Python 3.12 and Docker Compose 5.8.1. The development database binds only to loopback on port 55432. Create the password once per fresh volume.
@@ -128,7 +134,7 @@ DB_NAME=atlas_test uv run --env-file .env alembic upgrade head
 uv run --env-file .env pytest -q
 uv run ruff check .
 uv run ruff format --check .
-uv run ty check app
+uv run ty check app tests migrations
 uv run --env-file .env uvicorn app.main:app
 ```
 

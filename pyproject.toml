@@ -10,6 +10,8 @@ dev = [
     "ty",
     "pytest",
     "httpx2>=2.18.1",
+    "pre-commit>=4.7.0",
+    "pre-commit-hooks>=6.0.0",
 ]
 
 [tool.pytest.ini_options]
