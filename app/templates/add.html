@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<h1>Add model</h1>
+<p>Enter the name and organization. Separate multiple tasks, inputs or outputs with commas.</p>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<form class="entry" method="post">
+{% for field in ['name','organization','family','architecture','license','tasks','inputs','outputs','description'] %}
+<label>{{field|capitalize}} {{ '*' if loop.index<=2 }}<input name="{{field}}" value="{{values.get(field,'')}}" maxlength="{{2000 if field=='description' else 150}}" {% if loop.index<=2 %}required{% endif %}></label>
+{% endfor %}
+<label>Access<select name="access">{% for choice in ['unknown','public','gated','private'] %}<option {% if values.get('access')==choice %}selected{% endif %}>{{choice}}</option>{% endfor %}</select></label>
+<button>Save model</button>
+</form>
+{% endblock %}

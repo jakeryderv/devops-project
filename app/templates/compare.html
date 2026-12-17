@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Compare{% endblock %}
+{% block content %}
+<h1>Compare models</h1>
+<form class="pair">
+{% for field in ['left','right'] %}
+{% set current = selected[loop.index0] %}
+<label>Model {{ loop.index }}<select name="{{field}}" required><option value="">Choose a model</option>
+{% for id,org,name in choices %}<option value="{{id}}" {% if id==current %}selected{% endif %}>{{org}} / {{name}}</option>{% endfor %}
+</select></label>
+{% endfor %}<button>Compare</button>
+</form>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+{% if rows %}
+<table><thead><tr><th>Specification</th>{% for m in rows %}<th><a href="/models/{{m.id}}">{{m.name}}</a></th>{% endfor %}</tr></thead>
+<tbody>
+{% for field in ['organization','family','architecture','tasks','inputs','outputs','license','access'] %}
+<tr><th>{{field|capitalize}}</th>{% for m in rows %}<td>{{ (m[field]|join(', ') if field in ['tasks','inputs','outputs'] else m[field]) or 'Unknown' }}</td>{% endfor %}</tr>
+{% endfor %}
+{% for field in specs %}<tr><th>{{field}}</th>{% for m in rows %}<td>{{m.specs.get(field,'Unknown')}}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table>
+<p>Safetensors counts can cover a single component. Check the source before comparing sizes.</p>
+{% endif %}
+{% endblock %}

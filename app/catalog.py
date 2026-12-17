@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -87,7 +87,7 @@ class Filters(BaseModel):
 
 
 def search(db: Session, filters: Filters):
-    query = select(Model).order_by(Model.name, Model.organization)
+    query = select(Model).order_by(func.lower(Model.name), Model.organization)
     if filters.q:
         query = query.where(
             or_(

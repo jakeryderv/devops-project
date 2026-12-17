@@ -1,13 +1,17 @@
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.catalog import DB, Entry, Filters, describe, lookup, pair, register, search
 from app.database import Model
+from app.web import router
 
 app = FastAPI(title="Model Atlas")
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.include_router(router)
 
 
 @app.get("/healthz")
