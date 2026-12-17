@@ -7,7 +7,7 @@
 <p>{{ {'tasks':'Find models by what they do.','datasets':'Trace dataset mentions, training stages and evaluations.','benchmarks':'Explore reported measurements by evaluation dataset.'}[kind] }}</p></div></div>
 <form class="search"><input type="search" name="q" aria-label="Search {{kind}}" placeholder="Search {{kind}}" value="{{q}}"><button>Search</button></form>
 {% if kind=='benchmarks' and not q %}<div class="shortcuts">Compare scores
-{% for dataset in ['librispeech_asr','imagenet-1k','coco','mteb/amazon_counterfactual'] %}<a href="?name={{dataset|urlencode}}">{{dataset}}</a>{% endfor %}</div>{% endif %}
+{% for dataset in ['AIME 2025','librispeech_asr','imagenet-1k','coco','mteb/amazon_counterfactual'] %}<a href="?name={{dataset|urlencode}}">{{dataset}}</a>{% endfor %}</div>{% endif %}
 <div class="line"><strong>{{count}} {{kind}}</strong><small>By model count ↓</small></div>
 <div class="cards">
 {% for title,n in entries %}
@@ -17,6 +17,12 @@
 {% else %}
 <a href="/{{kind}}">← All {{kind}}</a>
 <h1>{{name}}</h1>
+{% if kind == 'benchmarks' and name in ['AIME 2025', 'GPQA-Diamond', 'IFEval'] %}
+<p class="guide">{{ {'AIME 2025': 'The authors tested 30 competition math problems and averaged 64 attempts per question.', 'GPQA-Diamond': 'The authors averaged 10 answers per question on a graduate-level science test.', 'IFEval': 'A prompt counts as correct only if the response follows every instruction under strict scoring.'}[name] }} Compare model sizes within one mode. Sampling settings differ across modes.</p>
+<div class="shortcuts">Qwen3 results
+{% for label, dataset in [('Math', 'AIME 2025'), ('Science', 'GPQA-Diamond'), ('Instructions', 'IFEval')] %}
+{% if name != dataset %}<a href="?name={{dataset|urlencode}}">{{label}}</a>{% endif %}{% endfor %}</div>
+{% endif %}
 {% if guide %}<p class="guide">{{guide}}</p>{% endif %}
 <p>{{models|length}} models · {% if kind=='tasks' %}Primary registry task{% elif kind=='benchmarks' %}Results retain their reported scales. Check each evaluation setup before comparing.{% else %}A card reference alone does not confirm how the dataset was used.{% endif %}</p>
 {% if kind=='benchmarks' %}<a href="/datasets?name={{name|urlencode}}">View dataset uses →</a>{% endif %}

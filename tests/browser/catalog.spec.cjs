@@ -21,6 +21,7 @@ test("mobile directory pages fit the viewport", async ({ page }) => {
     "/tasks",
     "/datasets",
     "/benchmarks?name=imagenet-1k",
+    "/benchmarks?name=AIME%202025",
     "/compare",
     "/add",
   ]) {
@@ -48,4 +49,19 @@ test("search is keyboard accessible and the catalog passes automated accessibili
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(results.violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
+});
+
+test("Qwen3 comparisons keep reasoning modes separate", async ({ page }) => {
+  await page.goto("/compare");
+  await page.getByRole("link", { name: "Qwen3 math reasoning" }).click();
+  const panel = page.locator("[data-panel]:visible");
+  await expect(panel.locator(".barrow")).toHaveCount(3);
+  await expect(panel).toContainText("23.3");
+  await page.locator("[data-measure]").selectOption({ index: 1 });
+  await expect(panel).toContainText("70.4");
+  await expect(panel).not.toContainText("23.3");
+  await page.getByRole("link", { name: "Science", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "GPQA-Diamond",
+  );
 });
