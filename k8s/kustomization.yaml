@@ -8,8 +8,9 @@ resources:
   - postgres.yaml
   - migration-job.yaml
   - deployment.yaml
+  - refresh.yaml
   - service.yaml
 images:
   - name: model-atlas
     newName: ghcr.io/jakeryderv/model-atlas-sdi4213
-    newTag: "3f98d1ac0e4eb34f07b44bc203427d9e8ba83763"
+    newTag: "eb0011a8a11d9806ac67933dd7fa26c12c7898cb"

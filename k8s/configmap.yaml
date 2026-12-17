@@ -6,3 +6,4 @@ data:
   DB_HOST: postgres
   DB_PORT: "5432"
   DB_NAME: atlas
+  REFRESH_BATCH: "30"

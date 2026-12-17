@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: catalog-refresh
+spec:
+  schedule: "15 3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          containers:
+            - name: refresh
+              image: model-atlas
+              imagePullPolicy: IfNotPresent
+              command: [python, -m, app.ingestion.huggingface, --refresh, --limit, "$(REFRESH_BATCH)"]
+              envFrom:
+                - configMapRef: {name: atlas-settings}
+                - secretRef: {name: atlas-db}
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 10001
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 96Mi}
+                limits: {cpu: 500m, memory: 256Mi}
