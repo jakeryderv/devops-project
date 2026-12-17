@@ -32,10 +32,25 @@ sed -i "s|newName: .*|newName: ${image%:*}|; s|newTag: .*|newTag: \"${image##*:}
 sed -i '/^spec:$/a\  suspend: true' k8s/refresh.yaml
 ./deploy.sh
 k=(kubectl -n atlas)
-"${k[@]}" wait --for=condition=Ready pod -l app=catalog --timeout=90s
 proxy=/api/v1/namespaces/atlas/services/catalog/proxy
+check_recovered_catalog() {
+  # Ready pods can precede Service endpoint reconciliation after a DB restart.
+  # Retry unavailable requests, but never retry an incorrect successful response.
+  local models deadline=$((SECONDS + 60))
+  "${k[@]}" wait --for=condition=Ready pod -l app=catalog --timeout=90s
+  while ((SECONDS < deadline)); do
+    if models=$(kubectl get --request-timeout=5s --raw "$proxy/api/models"); then
+      jq -e 'type == "array" and length == 300' <<<"$models"
+      return
+    fi
+    sleep 1
+  done
+  echo "Catalog Service did not recover within 60 seconds" >&2
+  "${k[@]}" get endpointslices -l kubernetes.io/service-name=catalog >&2
+  return 1
+}
+check_recovered_catalog
 kubectl get --raw "$proxy/ready" | jq -e '.status == "ready"'
-kubectl get --raw "$proxy/api/models" | jq -e 'length == 300'
 # Exercise an unavailable replacement without pulling an external image.
 "${k[@]}" patch deployment catalog --type=strategic -p '{"spec":{"template":{"spec":{"containers":[{"name":"web","image":"atlas-missing:invalid","imagePullPolicy":"Never"}]}}}}'
 for ((i = 0; i < 40; i++)); do
@@ -49,5 +64,4 @@ kubectl get --raw "$proxy/ready" | jq -e '.status == "ready"'
 "${k[@]}" get deployment catalog -o json | jq -e --arg image "$image" '.status.readyReplicas == 2 and .spec.template.spec.containers[0].image == $image'
 "${k[@]}" delete pod -l app=postgres
 "${k[@]}" rollout status deployment/postgres --timeout=120s
-"${k[@]}" wait --for=condition=Ready pod -l app=catalog --timeout=90s
-kubectl get --raw "$proxy/api/models" | jq -e 'length == 300'
+check_recovered_catalog
