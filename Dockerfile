@@ -6,6 +6,9 @@ COPY --from=uv /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project --no-cache
 FROM base
+# Refresh Alpine security fixes and omit the installer from the runtime.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client sqlite-libs \
+    && python -m pip uninstall -y pip
 ENV PATH="/srv/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY --from=deps /srv/.venv .venv
 COPY app app

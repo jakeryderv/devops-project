@@ -52,3 +52,14 @@ def test_probes_and_recovery(client, db, monkeypatch):
         assert client.get("/ready").status_code == 503
         assert client.get("/healthz").status_code == 200
     assert client.get("/ready").status_code == 200
+
+
+def test_catalog_outage_does_not_leak_driver_details(client, db, monkeypatch):
+    def outage(*args):
+        raise OperationalError(None, None, Exception("private connection details"))
+
+    monkeypatch.setattr(db, "scalars", outage)
+    response = client.get("/api/models")
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "3"
+    assert "private" not in response.text
