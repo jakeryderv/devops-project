@@ -31,17 +31,17 @@ format:
 
 # Deploying a model catalog
 
-Model Atlas lets users search by task, modality, architecture, license and access, compare two models, and register a new model. The offline seed contains 35 Hugging Face records across 18 primary tasks. No model weights or API credentials are needed to reproduce the deployment.
+Model Atlas catalogs 300 models across 39 tasks. Users can register models, inspect training sources and compare reported benchmark scores. The offline seed includes scores for 82 models. It contains metadata only, so the cluster needs no GPU or registry account.
 
 \begin{center}
-\includegraphics[width=0.83\linewidth,height=4.65in,keepaspectratio]{docs/architecture.pdf}
+\includegraphics[width=0.99\linewidth,height=4.82in,keepaspectratio]{docs/architecture.pdf}
 \end{center}
 
 ## Request and data flow
 
-A browser reaches the catalog through port 30080 on the Minikube node. Either FastAPI replica can handle a request. Both query the same PostgreSQL database through an internal Service. Both replicas use the same image and configuration. Dashed lines show how these reach the workloads.
+A browser connects to the catalog Service on port 30080. An internal Service connects both FastAPI replicas to PostgreSQL. Dashed lines show image and configuration inputs.
 
-A Kubernetes Job runs Alembic migrations and loads the seed. Running it separately avoids two web processes racing to initialize the database. A live import uses the registry ID and retrieval time to update existing metadata. Replaying an older seed cannot overwrite a newer snapshot.
+A separate Job migrates the schema and loads the seed so web replicas can start without racing to initialize the database. A daily CronJob refreshes 30 records from the Hub. Older snapshots cannot overwrite newer data. Training notes and supplemental results apply only to matching model revisions. A manual run updated all 30 selected models (screenshot 10).
 
 \newpage
 
@@ -49,19 +49,19 @@ A Kubernetes Job runs Alembic migrations and loads the seed. Running it separate
 
 ## Build once and publish the scanned image
 
-GitHub Actions runs on pull requests and pushes to main. The verification job checks formatting, lint and types, migrates an isolated PostgreSQL database, checks for schema drift and runs seven tests. The tests cover filtering, comparison, invalid input, duplicate imports, database failures and the browser routes.
+GitHub Actions checks formatting, lint and types on pull requests and pushes to main. It migrates a test database, checks for schema drift and runs 11 tests covering catalog queries, imports, score comparisons and failure handling. After seeding, Chrome checks live search, chart controls and mobile layouts.
 
-The Dockerfile pins both Python 3.12 Alpine and uv by digest. A builder installs locked dependencies. The runtime copies the virtual environment, application, migrations and seed data. It excludes development tools and runs Uvicorn as UID 10001. Alpine reduced the base image's vulnerability count in this build. It also required checking that the PostgreSQL driver worked with Alpine's C library.
+The Dockerfile pins both Python 3.12 Alpine and uv by digest. A builder installs locked dependencies. The runtime copies the virtual environment, application, migrations and seed data. Separating these stages keeps build tools out of the final image. Uvicorn runs as UID 10001. Alpine reduced the base image's vulnerability count in this build. It also required checking that the PostgreSQL driver worked with Alpine's C library.
 
 Trivy blocks any critical finding. An early Debian build reported two. Switching bases cleared the gate. A broader scan then found a high-severity SQLite finding and lower-severity findings in the base utilities and pip. Updating the affected packages and removing pip cleared those findings. The published image had zero findings across the five reported severity categories at scan time. Future scans can change as the advisory database changes.
 
-Only the main-branch publish job has package-write access. It loads the scanned artifact, pushes a Git SHA tag to GHCR and inspects the remote manifest. Kustomize pins the tested release at `3f98d1a` using its full SHA. Subsequent documentation commits can publish new tags without changing the deployed image.
+Only the main-branch publish job has package-write access. It loads the scanned artifact, pushes a Git SHA tag to GHCR and inspects the remote manifest. Kustomize pins the tested release at `eb0011a` using its full SHA. Subsequent documentation commits can publish new tags without changing the deployed image.
 
 ## Separate compute, configuration and storage
 
 OpenTofu creates the namespace and a quota that limits requested CPU to two cores, memory to 2 GiB and storage to 3 GiB. Each web pod requests 100 millicores and 96 MiB, with limits of 500 millicores and 256 MiB. This leaves room for a temporary extra replica during updates.
 
-A ConfigMap holds the database host, port and name. The deployment script pipes a generated password directly into a Kubernetes Secret. The repository contains a placeholder template. Reusing the Secret is essential because PostgreSQL retains its original credentials on disk.
+A ConfigMap holds database settings and the refresh batch size. The deployment script pipes a generated password directly into a Kubernetes Secret. The repository contains a placeholder template. Reusing the Secret is essential because PostgreSQL retains its original credentials on disk.
 
 One PostgreSQL writer mounts a 1 GiB claim at its data directory. The Recreate strategy avoids competing writers. The claim handles pod replacement, but it provides neither a backup nor database failover. Deleting the namespace or cluster can destroy the records.
 
@@ -71,7 +71,7 @@ One PostgreSQL writer mounts a 1 GiB claim at its data directory. The Recreate s
 
 ## Proving the pipeline gate
 
-The [intentional failure](https://github.com/jakeryderv/devops-project/actions/runs/50150027800) on PR 3 produced five passes and one failed assertion. The verification job exited with code 1 before the Docker build. Publication was skipped. Removing the test restored the test stage. A later [release run](https://github.com/jakeryderv/devops-project/actions/runs/50152120831) passed verification and published the SHA-tagged image. Screenshots 05 through 08 show the runs, scan and registry.
+On PR 11, an [intentional failure](https://github.com/jakeryderv/devops-project/actions/runs/50158917134) produced 11 passes and one failed assertion. Verification stopped before the image build. Removing the temporary test restored a [passing check](https://github.com/jakeryderv/devops-project/actions/runs/50159084241). Only successful main pushes can publish. Screenshots 05 through 08 show the [deployed image build](https://github.com/jakeryderv/devops-project/actions/runs/50158730629), failed check, scan and registry.
 
 ## Keeping the catalog available
 
@@ -81,12 +81,12 @@ The availability test sent 60 requests through the NodePort while deleting one o
 
 ## Checking persistence and diagnosing readiness
 
-Before deleting PostgreSQL, the application stored `Atlas-PVC-4213-B` as record 37. After the replacement pod became ready, the same query returned ID 37, the organization Recovery Lab and the original image input and text output. The volume claim stayed Bound. Screenshots 13 and 16 show the before and after states.
+Before the PostgreSQL restart, the application stored `Atlas-v2-4213` as record 303 on the existing cluster. After replacement, the query returned the same ID, organization, image input and text output. The same volume claim stayed Bound. Screenshots 13 and 16 show both states.
 
-During an earlier restart, a request reached a replica before readiness had caught up and returned HTTP 500. The application log showed a 503 on `/ready`, and the pod Events showed a failed readiness check. That response differed from the connection-refused event at startup, when the HTTP listener was still starting. The database was unavailable even though the web process was running.
+During the restart, the web logs showed a 503 response from `/ready` alongside successful checks (screenshot 17). The process could answer HTTP requests while the catalog query failed. I checked the replacement database pod and waited for both web replicas to report Ready before querying the saved record again.
 
-The application now returns a retryable 503 for database connection errors. A regression test checks that the response excludes driver details. Liveness stays independent of PostgreSQL so the cluster can restore service without restarting healthy web processes. Screenshot 17 captures the original diagnostic evidence.
+Liveness stays independent of PostgreSQL. This lets Kubernetes keep healthy web processes running while readiness removes unavailable endpoints from service. Database connection errors return a retryable 503. A regression test checks that the response excludes driver details.
 
 ## Clean-clone check
 
-A fresh GitHub clone on a second Minikube profile created a separate namespace, quota, Secret and volume. Both health endpoints succeeded and the API returned all 35 seed records before any manual writes.
+A fresh GitHub clone on a second Minikube profile created a separate namespace, quota, Secret and volume. Both replicas became ready. The API returned all 300 seed records, and the browser checks passed against this deployment.

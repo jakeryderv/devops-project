@@ -1,10 +1,18 @@
 # Model Atlas
 
-Search and filter a catalog of 35 models across 18 primary tasks, compare specifications, or register a model. The app serves HTML and JSON from FastAPI with shared PostgreSQL storage. It hosts metadata only. No GPU, Hugging Face account or paid cloud resources are needed.
+Search and filter a catalog of 300 models across 39 primary tasks, compare specifications and reported benchmark results, or register a model. The app serves HTML and JSON from FastAPI with shared PostgreSQL storage. It hosts metadata only. No GPU, Hugging Face account or paid cloud resources are needed.
 
 [Technical report](REPORT.pdf) · [17 milestone screenshots](evidence/) · [GitHub Actions](https://github.com/jakeryderv/devops-project/actions/workflows/ci.yml) · [Published images](https://github.com/users/jakeryderv/packages/container/package/model-atlas-sdi4213)
 
 ![Model Atlas on the fresh cluster](docs/catalog.png)
+
+## Explore the catalog
+
+Start with **Tasks** for a guide to each task, its inputs and outputs, and ways to evaluate it. **Datasets** distinguishes training, pretraining, fine-tuning, evaluation and general model card references. **Benchmarks** links reported results to model profiles and sources.
+
+For a comparison, search for `whisper-tiny`, select **Compare with another model**, and choose `openai / whisper-base`. Switch between the clean and other LibriSpeech test sets. Lower word error rate is better. The comparison chart only groups supported measures with matching task, dataset, reported settings, source type and units. Hardware and preprocessing can still differ. Other scores remain available on the individual profiles.
+
+![Whisper comparison on the other test split](docs/compare.png)
 
 ## Reproduce the Kubernetes deployment
 
@@ -42,7 +50,7 @@ kubectl -n atlas get quota
 ### Deploy and verify
 
 ```bash
-image=ghcr.io/jakeryderv/model-atlas-sdi4213:3f98d1ac0e4eb34f07b44bc203427d9e8ba83763
+image=ghcr.io/jakeryderv/model-atlas-sdi4213:eb0011a8a11d9806ac67933dd7fa26c12c7898cb
 docker pull "$image"
 ./scripts/deploy.sh
 kubectl -n atlas get pods,svc,pvc
@@ -55,11 +63,23 @@ curl -fsS "$base/ready"
 curl -fsS "$base/api/models" | jq length
 ```
 
-Open the printed URL for the directory and append `/docs` for the API. Expect two ready web replicas, one ready database, a completed Job, a bound claim and 35 initial records. If the host cannot route to the node, run `kubectl -n atlas port-forward svc/catalog 8080:80` and open http://localhost:8080. Use the NodePort for the availability test.
+Open the printed URL for the directory and append `/docs` for the API. Expect two ready web replicas, one ready database, a completed Job, a bound claim and 300 initial records. If the host cannot route to the node, run `kubectl -n atlas port-forward svc/catalog 8080:80` and open http://localhost:8080. Use the NodePort for the availability test.
 
 The host pull verifies access. Minikube pulls the same pinned SHA from GHCR. To promote a new tested image, change the tag in [k8s/kustomization.yaml](k8s/kustomization.yaml) and rerun the deployment script. Each run waits for PostgreSQL and recreates the migration and seed Job. Existing records survive. Only use this unauthenticated demo on a trusted local network.
 
 The script generates a random database password with OpenSSL and pipes it directly to `kubectl create secret` for the first deployment. It reuses the Secret on subsequent deployments. The [template](k8s/secret-template.yaml) documents the key and is excluded from Kustomize. Never apply the placeholder or commit a real password, encoded value, connection string or kubeconfig. Keep the original Secret while using the PVC.
+
+### Check the refresh schedule
+
+The [CronJob](k8s/refresh.yaml) updates 30 registry entries at 03:15 UTC each day. With the default batch size, the schedule covers the seed in ten days. Scheduled runs cannot overlap. Each update commits separately so a failed fetch leaves the previous snapshot available. The Job exits with a failure if any fetch fails. To try today's batch immediately with internet access, run
+
+```bash
+kubectl -n atlas get cronjob catalog-refresh
+job="refresh-$(date +%s)"
+kubectl -n atlas create job --from=cronjob/catalog-refresh "$job"
+kubectl -n atlas wait --for=condition=complete "job/$job" --timeout=900s
+kubectl -n atlas logs "job/$job"
+```
 
 ## Verify recovery
 
@@ -67,15 +87,16 @@ Create a uniquely named record before deleting any pod. Use a new name on repeat
 
 ```bash
 curl -fsS "$base/api/models" -H 'Content-Type: application/json' \
-  -d '{"name":"Atlas-PVC-4213","organization":"Recovery Lab","inputs":["image"],"outputs":["text"]}' | jq
+  -d '{"name":"Atlas-v2-4213","organization":"Recovery Lab","inputs":["image"],"outputs":["text"]}' | jq
 kubectl -n atlas get pvc
 ./scripts/availability.sh
 kubectl -n atlas get deployment catalog
 kubectl -n atlas get pods -l app=postgres
 kubectl -n atlas delete pod -l app=postgres
 kubectl -n atlas rollout status deployment/postgres --timeout=120s
+kubectl -n atlas wait --for=condition=Ready pod -l app=catalog --timeout=90s
 kubectl -n atlas get pods -l app=postgres
-curl -fsS --retry 10 --retry-all-errors "$base/api/models?q=Atlas-PVC-4213" | jq
+curl -fsS --retry 10 --retry-all-errors "$base/api/models?q=Atlas-v2-4213" | jq
 kubectl -n atlas logs -l app=catalog --tail=30
 kubectl -n atlas describe pod -l app=catalog
 kubectl -n atlas top pods
@@ -114,25 +135,39 @@ uv run --env-file .env uvicorn app.main:app
 Use http://127.0.0.1:8000/docs for the interactive API. Keep the generated password
 for the life of the local volume. Stop PostgreSQL with `docker compose down`.
 
+To repeat the browser checks with the seeded server running, use another terminal with Chrome, Node.js and npm installed. The smoke test checks search, comparison charts and narrow screens.
+
+```bash
+npm install --prefix .local-tools/browser --no-save --ignore-scripts playwright@1.66.0
+NODE_PATH="$PWD/.local-tools/browser/node_modules" node tests/browser.cjs
+```
+
 ## Import model metadata
 
 After migration, run `uv run --env-file .env python -m app.ingestion.huggingface`
-to seed 35 records offline. Append one or more identifiers such as
-`openai/whisper-tiny` to refresh from the public Hugging Face Hub API.
+to seed 300 records offline. Append one or more identifiers such as
+`openai/whisper-tiny` to refresh from the public Hugging Face Hub API, or
+append `--refresh --limit 30` to run the scheduled batch locally.
 The seed contains selected registry fields, source revisions and retrieval dates.
 Newer snapshots replace older metadata by registry ID. Manual records with the
 same organization and name are protected by a unique constraint.
 Input and output tags describe the primary task only. Safetensors counts may
 cover just one component. Missing specifications remain unknown.
 
+### What the numbers mean
+
+The [offline seed](data/seed/) includes reported scores for 82 models and explicit training or fine-tuning data for 12. A dataset tag alone is a **Card reference**. The app never assumes it was used for training. The 2,840 evaluation entries can include multiple metrics, splits and overlapping reports. Model Atlas imports published results and does not run model inference.
+
+The importer reads structured model card results. A separate [supplement](data/seed/supplement.json) contains sourced training details, limitations and additional measurements from evaluation files and project results tables. These additions apply only to the recorded model revision. If a live refresh changes that revision, the importer drops the old additions until the sources are reviewed again. Live counts can therefore differ from the seed.
+
 ## Build and delivery
 
-Run `docker build -t model-atlas:0.1.1 .` and `docker run --rm model-atlas:0.1.1 id` to check the local build and numeric runtime user. The browser uses a local copy of HTMX 2.0.8 with its license in `app/static/`.
+Run `docker build -t model-atlas:2.0.0 .` and `docker run --rm model-atlas:2.0.0 id` to check the local build and numeric runtime user. The browser uses a local copy of HTMX 2.0.8 with its license in `app/static/`.
 
-The [workflow](.github/workflows/ci.yml) verifies PRs and main pushes with Ruff, ty, PostgreSQL migrations, pytest and Trivy 0.77.0. A critical vulnerability fails verification. On a successful main push, a separate job publishes the scanned artifact to GHCR with its full Git SHA. The release in Kustomize stays fixed until deliberately updated.
+The [workflow](.github/workflows/ci.yml) verifies PRs and main pushes with Ruff, ty, PostgreSQL migrations, pytest, Chrome and Trivy 0.77.0. A critical vulnerability fails verification. On a successful main push, a separate job publishes the scanned artifact to GHCR with its full Git SHA. The release in Kustomize stays fixed until deliberately updated.
 
-- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50150027800) and [successful release](https://github.com/jakeryderv/devops-project/actions/runs/50152120831)
-- Screenshots 01–04 cover local validation, 05–08 cover CI and the registry, and 09–16 cover deployment and recovery. Screenshot 17 shows the earlier database interruption that prompted the connection-error fix.
+- [Intentional failed check](https://github.com/jakeryderv/devops-project/actions/runs/50158917134) · [Corrected PR](https://github.com/jakeryderv/devops-project/actions/runs/50159084241) · [Deployed image build](https://github.com/jakeryderv/devops-project/actions/runs/50158730629)
+- Screenshots 01–04 cover local validation, 05–08 cover CI and the registry, and 09–16 cover deployment and recovery. Screenshot 17 shows a readiness failure during the PostgreSQL restart.
 - The database stores metadata only. User-submitted records are not validated against provider claims. The offline seed uses selected public fields from the [Hugging Face Hub](https://huggingface.co/models). Each imported detail page links back to its source.
 
 To rebuild the report, use Graphviz, Quarto 1.10.19, XeLaTeX, Lato and Fira Mono.
