@@ -1,9 +1,10 @@
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.catalog import DB, Entry, Filters, describe, lookup, pair, register, search
 from app.database import Model
@@ -46,3 +47,12 @@ def detail(db: DB, model_id: int):
 @app.get("/api/compare")
 def compare(db: DB, left: int, right: int):
     return pair(db, left, right)
+
+
+@app.exception_handler(OperationalError)
+def database_outage(request, error):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Catalog unavailable"},
+        headers={"Retry-After": "3"},
+    )
