@@ -9,11 +9,11 @@ dev = [
     "ruff",
     "ty",
     "pytest",
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.2",
     "pre-commit>=4.7.0",
     "pre-commit-hooks>=6.0.0",
     "pytest-cov>=7.1.0",
-    "hypothesis>=6.177.1",
+    "hypothesis>=6.179.0",
     "respx>=0.23.1",
 ]
 
